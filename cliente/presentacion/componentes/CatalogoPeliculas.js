@@ -130,6 +130,13 @@ function CatalogoPeliculas(selector) {
             .attr("aria-label", series ? "Buscar serie" : "Buscar película");
         $(selector).find(".filtro-catalogo").toggle(!series);
         $(selector).find("#btnNuevaPelicula").text(series ? "Nueva serie" : "Nueva película");
+        // «Ver en cine» solo aplica a películas; en series no se ofrece.
+        let opcionCine = $(selector).find("#filtroPlataforma option[value='Ver en cine']");
+        opcionCine.prop("hidden", series).prop("disabled", series);
+        if (series && $(selector).find("#filtroPlataforma").val() === "Ver en cine") {
+            $(selector).find("#filtroPlataforma").val("");
+            filtrosServidor = leerFiltros();
+        }
     }
 
     function pintarFilas() {

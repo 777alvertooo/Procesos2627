@@ -191,6 +191,44 @@ describe("match", function () {
         });
     });
 
+    it("filtra las opciones de Match por género", function (done) {
+        entrar(sistema, "ana@test.com", "ana", function (ana) {
+            entrar(sistema, "luis@test.com", "luis", function (luis) {
+                sistema.crearSesionMatch(ana, {
+                    medio: "pelicula",
+                    tipo: "plataforma",
+                    plataforma: "Netflix",
+                    genero: "Drama"
+                }, function (creada) {
+                    expect(creada.error).toBeUndefined();
+                    sistema.unirseSesionMatch(luis, creada.codigo, function (unida) {
+                        expect(unida.error).toBeUndefined();
+                        expect(unida.opciones.length).toEqual(2);
+                        expect(unida.opciones.every(function (opcion) {
+                            return opcion.generos && opcion.generos.indexOf("Drama") !== -1;
+                        })).toEqual(true);
+                        expect(unida.filtro.genero).toEqual("Drama");
+                        done();
+                    });
+                });
+            });
+        });
+    });
+
+    it("rechaza un género desconocido al crear Match", function (done) {
+        entrar(sistema, "ana@test.com", "ana", function (ana) {
+            sistema.crearSesionMatch(ana, {
+                medio: "pelicula",
+                tipo: "plataforma",
+                plataforma: "Netflix",
+                genero: "Western"
+            }, function (res) {
+                expect(res.tipo).toEqual(TipoError.VALIDACION);
+                done();
+            });
+        });
+    });
+
     it("guarda el historial al agotar las rondas", function (done) {
         entrar(sistema, "ana@test.com", "ana", function (ana) {
             entrar(sistema, "luis@test.com", "luis", function (luis) {
