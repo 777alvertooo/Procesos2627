@@ -60,8 +60,14 @@ function CAD() {
     };
 
     this.actualizarUsuario = function (usuario, callback, emailAnterior) {
-        let filtro = { email: emailAnterior || usuario.email };
-        this.usuarios.replaceOne(filtro, limpiar(usuario))
+        let cad = this;
+        let anterior = emailAnterior || usuario.email;
+        if (anterior === usuario.email) {
+            return this.usuarios.replaceOne({ email: anterior }, limpiar(usuario))
+                .then(function () { callback(); })
+                .catch(callback);
+        }
+        migrarEmailConCompensacion(cad, anterior, usuario)
             .then(function () { callback(); })
             .catch(callback);
     };
@@ -264,6 +270,73 @@ function CAD() {
     this.cerrar = function () {
         if (this.cliente) return this.cliente.close();
     };
+}
+
+function migrarEmailConCompensacion(cad, anterior, usuario) {
+    let nuevo = usuario.email;
+    return migrarEmailRelacionadoMongo(cad, anterior, nuevo)
+        .then(function () {
+            if (typeof cad._falloTrasMigrarEmail === "function") {
+                return Promise.resolve().then(function () { return cad._falloTrasMigrarEmail(); });
+            }
+        })
+        .then(function () {
+            return cad.usuarios.replaceOne({ email: anterior }, limpiar(usuario));
+        })
+        .catch(function (error) {
+            return migrarEmailRelacionadoMongo(cad, nuevo, anterior)
+                .catch(function () {})
+                .then(function () { return Promise.reject(error); });
+        });
+}
+
+function migrarEmailRelacionadoMongo(cad, emailAnterior, emailNuevo) {
+    return Promise.all([
+        cad.pendientes.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
+        cad.valoraciones.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
+        cad.respuestas.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
+        cad.reacciones.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
+        migrarSesionesMatchEmail(cad, emailAnterior, emailNuevo),
+        cad.historialMatch
+            ? cad.historialMatch.updateMany({ anfitrionEmail: emailAnterior }, { $set: { anfitrionEmail: emailNuevo } })
+            : Promise.resolve(),
+        cad.historialMatch
+            ? cad.historialMatch.updateMany({ invitadoEmail: emailAnterior }, { $set: { invitadoEmail: emailNuevo } })
+            : Promise.resolve()
+    ]);
+}
+
+function migrarSesionesMatchEmail(cad, emailAnterior, emailNuevo) {
+    let filtroClave = {};
+    filtroClave["elecciones." + emailAnterior] = { $exists: true };
+    let filtroReinicio = {};
+    filtroReinicio["reinicios." + emailAnterior] = { $exists: true };
+    return cad.sesionesMatch.find({
+        $or: [
+            { anfitrionEmail: emailAnterior },
+            { invitadoEmail: emailAnterior },
+            filtroClave,
+            filtroReinicio
+        ]
+    }).toArray().then(function (sesiones) {
+        return Promise.all((sesiones || []).map(function (sesion) {
+            if (sesion.anfitrionEmail === emailAnterior) sesion.anfitrionEmail = emailNuevo;
+            if (sesion.invitadoEmail === emailAnterior) sesion.invitadoEmail = emailNuevo;
+            renombrarClaveMapa(sesion.elecciones, emailAnterior, emailNuevo);
+            renombrarClaveMapa(sesion.reinicios, emailAnterior, emailNuevo);
+            let codigo = sesion.codigo;
+            let datos = limpiar(sesion);
+            return cad.sesionesMatch.replaceOne({ codigo: codigo }, datos);
+        }));
+    });
+}
+
+function renombrarClaveMapa(mapa, emailAnterior, emailNuevo) {
+    if (!mapa || !Object.prototype.hasOwnProperty.call(mapa, emailAnterior)) return;
+    if (!Object.prototype.hasOwnProperty.call(mapa, emailNuevo)) {
+        mapa[emailNuevo] = mapa[emailAnterior];
+    }
+    delete mapa[emailAnterior];
 }
 
 function sembrarPeliculas(coleccion) {
