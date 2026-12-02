@@ -63,6 +63,7 @@ function CatalogoPeliculas(selector) {
             filtro = $(this).attr("data-filtro");
             $(selector).find(".filtro-catalogo").removeClass("activo").attr("aria-pressed", "false");
             $(this).addClass("activo").attr("aria-pressed", "true");
+            actualizarFiltroPlataforma();
             pintarFilas();
         });
         $(selector).find("#btnNuevaPelicula").on("click", function () {
@@ -83,7 +84,8 @@ function CatalogoPeliculas(selector) {
 
     function leerFiltros() {
         let filtros = {};
-        let plataforma = $(selector).find("#filtroPlataforma").val();
+        let plataformaVisible = !$(selector).find("#campoFiltroPlataforma").prop("hidden");
+        let plataforma = plataformaVisible ? $(selector).find("#filtroPlataforma").val() : "";
         let genero = $(selector).find("#filtroGenero").val();
         let valoracion = $(selector).find("#filtroValoracion").val();
         if (plataforma) filtros.plataforma = plataforma;
@@ -130,13 +132,33 @@ function CatalogoPeliculas(selector) {
             .attr("aria-label", series ? "Buscar serie" : "Buscar película");
         $(selector).find(".filtro-catalogo").toggle(!series);
         $(selector).find("#btnNuevaPelicula").text(series ? "Nueva serie" : "Nueva película");
-        // «Ver en cine» solo aplica a películas; en series no se ofrece.
-        let opcionCine = $(selector).find("#filtroPlataforma option[value='Ver en cine']");
-        opcionCine.prop("hidden", series).prop("disabled", series);
-        if (series && $(selector).find("#filtroPlataforma").val() === "Ver en cine") {
-            $(selector).find("#filtroPlataforma").val("");
-            filtrosServidor = leerFiltros();
+        actualizarFiltroPlataforma();
+    }
+
+    // Plataforma solo en «Todas» / «En plataforma» (y en series). En «En cines» no tiene sentido.
+    function actualizarFiltroPlataforma() {
+        let series = pestana === "serie";
+        let enCines = !series && filtro === "cine";
+        let campo = $(selector).find("#campoFiltroPlataforma");
+        let select = $(selector).find("#filtroPlataforma");
+        let opcionCine = select.find("option[value='Ver en cine']");
+        let habiaPlataforma = !!filtrosServidor.plataforma;
+
+        campo.prop("hidden", enCines);
+        // «Ver en cine» solo en la pestaña Todas de películas.
+        let ocultarVerCine = series || filtro === "plataforma" || filtro === "cine";
+        opcionCine.prop("hidden", ocultarVerCine).prop("disabled", ocultarVerCine);
+
+        if (enCines || (ocultarVerCine && select.val() === "Ver en cine")) {
+            select.val("");
         }
+
+        filtrosServidor = leerFiltros();
+        if (habiaPlataforma && !filtrosServidor.plataforma) {
+            pedirFiltrado();
+            return;
+        }
+        actualizarQuitar();
     }
 
     function pintarFilas() {
@@ -184,7 +206,8 @@ function CatalogoPeliculas(selector) {
 function filtrosCombinados(opciones, activos) {
     let cadena = '<div class="filtros-combinados" role="group" aria-label="Filtros combinados">';
     cadena = cadena + selectorFiltro("filtroPlataforma", "Plataforma", "Todas las plataformas",
-        (opciones.plataformas || []).map(function (nombre) { return { valor: nombre, texto: nombre }; }), activos.plataforma);
+        (opciones.plataformas || []).map(function (nombre) { return { valor: nombre, texto: nombre }; }),
+        activos.plataforma, "campoFiltroPlataforma");
     cadena = cadena + selectorFiltro("filtroGenero", "Género", "Todos los géneros",
         (opciones.generos || []).map(function (nombre) { return { valor: nombre, texto: nombre }; }), activos.genero);
     cadena = cadena + selectorFiltro("filtroValoracion", "Valoración", "Cualquier valoración",
@@ -196,8 +219,10 @@ function filtrosCombinados(opciones, activos) {
     return cadena;
 }
 
-function selectorFiltro(id, etiqueta, todos, valores, activo) {
-    let cadena = '<label class="campo-filtro" for="' + id + '"><span>' + Html.escapar(etiqueta) + "</span>";
+function selectorFiltro(id, etiqueta, todos, valores, activo, campoId) {
+    let cadena = '<label class="campo-filtro"';
+    if (campoId) cadena = cadena + ' id="' + Html.escapar(campoId) + '"';
+    cadena = cadena + ' for="' + id + '"><span>' + Html.escapar(etiqueta) + "</span>";
     cadena = cadena + '<select id="' + id + '" class="selector-filtro">';
     cadena = cadena + '<option value="">' + Html.escapar(todos) + "</option>";
     valores.forEach(function (opcion) {

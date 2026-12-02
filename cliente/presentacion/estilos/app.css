@@ -745,6 +745,8 @@ body.sin-sesion #au {
     flex-direction: column;
     gap: 4px;
     margin: 0;
+    flex: 1 1 180px;
+    max-width: 260px;
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -752,8 +754,13 @@ body.sin-sesion #au {
     color: var(--texto-suave);
 }
 
+.campo-filtro[hidden] {
+    display: none !important;
+}
+
 .selector-filtro {
-    min-width: 190px;
+    width: 100%;
+    min-width: 0;
     height: 40px;
     padding: 6px 10px;
     border: 2px solid var(--borde);
@@ -804,13 +811,15 @@ body.sin-sesion #au {
 }
 
 @media (max-width: 576px) {
-    .campo-filtro,
-    .selector-filtro {
+    .campo-filtro {
+        flex: 1 1 100%;
+        max-width: none;
         width: 100%;
     }
 
     .resultado-filtros {
         margin-left: 0;
+        width: 100%;
     }
 }
 
