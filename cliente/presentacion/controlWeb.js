@@ -343,11 +343,12 @@ function ControlWeb(rest) {
 
     this.mostrarCatalogo = function (usuario, pestana) {
         if (usuario) this.usuario = usuario;
+        catalogo.guardarVistaActual();
         this.pestanaCatalogo = pestana === "serie" ? "serie" : "pelicula";
         RutaVista.limpiarFicha();
         vistaAncha(true);
         this.pintarNav(this.pestanaCatalogo === "serie" ? "series" : "peliculas");
-        rest.obtenerPeliculas(catalogo.filtrosActivos(), function (datos) {
+        rest.obtenerPeliculas(catalogo.filtrosActivos(cw.pestanaCatalogo), function (datos) {
             datos.esAdmin = cw.esAdmin();
             datos.pestana = cw.pestanaCatalogo;
             catalogo.mostrar(datos, function (id) {

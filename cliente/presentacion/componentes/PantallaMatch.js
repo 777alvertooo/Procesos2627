@@ -138,6 +138,14 @@ function pintarCrear(selector, acciones) {
     cadena = cadena + '<option value="cualquiera">-</option>';
     cadena = cadena + "<option>Netflix</option><option>Prime Video</option><option>Disney+</option><option>Max</option><option>Filmin</option>";
     cadena = cadena + "</select></div>";
+    cadena = cadena + '<div id="grupoGeneroMatch">';
+    cadena = cadena + '<label for="generoMatch">¿De qué género?</label>';
+    cadena = cadena + '<select id="generoMatch" class="form-control campo-gris">';
+    cadena = cadena + '<option value="cualquiera">Cualquiera</option>';
+    GENEROS_MATCH.forEach(function (genero) {
+        cadena = cadena + "<option>" + Html.escapar(genero) + "</option>";
+    });
+    cadena = cadena + "</select></div>";
     cadena = cadena + '<div class="match-acciones">';
     cadena = cadena + '<button type="submit" class="btn btn-oliva">Crear</button>';
     cadena = cadena + "</div></form></section>";
@@ -154,10 +162,16 @@ function pintarCrear(selector, acciones) {
         acciones.alConfirmarCrear({
             medio: medio,
             tipo: tipo,
-            plataforma: plataforma
+            plataforma: plataforma,
+            genero: $("#generoMatch").val() || "cualquiera"
         });
     });
 }
+
+const GENEROS_MATCH = [
+    "Acción", "Animación", "Aventura", "Bélico", "Ciencia ficción", "Comedia", "Crimen",
+    "Drama", "Fantasía", "Histórico", "Musical", "Romance", "Terror", "Thriller"
+];
 
 function campoMedio() {
     let cadena = '<label for="medioMatch">¿Qué queréis ver?</label>';
@@ -308,5 +322,6 @@ function textoFiltro(filtro) {
     if (filtro.medio === "pelicula" && filtro.tipo === "cine") texto = texto + " en cines";
     if (filtro.medio === "pelicula" && filtro.tipo === "plataforma") texto = texto + " en plataforma";
     if (filtro.plataforma && filtro.plataforma !== "cualquiera") texto = texto + " · " + filtro.plataforma;
+    if (filtro.genero && filtro.genero !== "cualquiera") texto = texto + " · " + filtro.genero;
     return texto;
 }

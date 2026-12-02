@@ -3,6 +3,7 @@ const { TipoError } = require("../enums/TipoError.js");
 const { exigirSesion } = require("../autorizacion/exigirSesion.js");
 const { PeliculaMapper } = require("../mappers/PeliculaMapper.js");
 const { identificador } = require("../servicios/Identificador.js");
+const { GENEROS_PELICULA } = require("../enums/GeneroPelicula.js");
 
 const PLATAFORMAS = ["Netflix", "Prime Video", "Disney+", "Max", "Filmin"];
 const ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -252,7 +253,12 @@ function leerFiltro(datos) {
             plataforma = datos.plataforma;
         }
     }
-    return { filtro: { medio: medio, tipo: tipo, plataforma: plataforma } };
+    let genero = "cualquiera";
+    if (datos.genero && datos.genero !== "cualquiera") {
+        if (GENEROS_PELICULA.indexOf(datos.genero) === -1) return { error: "Elige un género o da igual" };
+        genero = datos.genero;
+    }
+    return { filtro: { medio: medio, tipo: tipo, plataforma: plataforma, genero: genero } };
 }
 
 function candidatas(peliculas, filtro, usadas) {
@@ -262,6 +268,9 @@ function candidatas(peliculas, filtro, usadas) {
         if (medio !== filtro.medio) return false;
         if (filtro.medio === "pelicula" && filtro.tipo !== "cualquiera" && pelicula.tipo !== filtro.tipo) return false;
         if (filtro.plataforma !== "cualquiera" && pelicula.dondeVer !== filtro.plataforma) return false;
+        if (filtro.genero && filtro.genero !== "cualquiera") {
+            if ((pelicula.generos || []).indexOf(filtro.genero) === -1) return false;
+        }
         return true;
     });
 }
