@@ -21,6 +21,7 @@ function CADMemoria() {
     this.respuestas = [];
     this.reacciones = [];
     this.sesionesMatch = [];
+    this.historialMatch = [];
 
     this.conectar = function (uri, nombreBD, callback) {
         callback();
@@ -45,12 +46,27 @@ function CADMemoria() {
 
     this.actualizarUsuario = function (usuario, callback, emailAnterior) {
         let claveAnterior = emailAnterior || usuario.email;
-        if (claveAnterior !== usuario.email) {
-            delete this.usuarios[claveAnterior];
-            migrarEmailRelacionado(this, claveAnterior, usuario.email);
+        if (claveAnterior === usuario.email) {
+            this.usuarios[usuario.email] = Object.assign({}, usuario);
+            return callback();
         }
-        this.usuarios[usuario.email] = Object.assign({}, usuario);
-        callback();
+        let cad = this;
+        try {
+            migrarEmailRelacionado(cad, claveAnterior, usuario.email);
+            if (typeof cad._falloTrasMigrarEmail === "function") {
+                cad._falloTrasMigrarEmail();
+            }
+            delete cad.usuarios[claveAnterior];
+            cad.usuarios[usuario.email] = Object.assign({}, usuario);
+            callback();
+        } catch (error) {
+            migrarEmailRelacionado(cad, usuario.email, claveAnterior);
+            if (!cad.usuarios[claveAnterior] && cad.usuarios[usuario.email]) {
+                cad.usuarios[claveAnterior] = cad.usuarios[usuario.email];
+                delete cad.usuarios[usuario.email];
+            }
+            callback(error);
+        }
     };
 
     this.listarUsuarios = function (callback) {
@@ -267,7 +283,23 @@ function migrarEmailRelacionado(cad, emailAnterior, emailNuevo) {
     cad.sesionesMatch.forEach(function (sesion) {
         if (sesion.anfitrionEmail === emailAnterior) sesion.anfitrionEmail = emailNuevo;
         if (sesion.invitadoEmail === emailAnterior) sesion.invitadoEmail = emailNuevo;
+        renombrarClaveMapa(sesion.elecciones, emailAnterior, emailNuevo);
+        renombrarClaveMapa(sesion.reinicios, emailAnterior, emailNuevo);
+    });
+    (cad.historialMatch || []).forEach(function (partida) {
+        if (partida.anfitrionEmail === emailAnterior) partida.anfitrionEmail = emailNuevo;
+        if (partida.invitadoEmail === emailAnterior) partida.invitadoEmail = emailNuevo;
     });
 }
 
+function renombrarClaveMapa(mapa, emailAnterior, emailNuevo) {
+    if (!mapa || !Object.prototype.hasOwnProperty.call(mapa, emailAnterior)) return;
+    if (!Object.prototype.hasOwnProperty.call(mapa, emailNuevo)) {
+        mapa[emailNuevo] = mapa[emailAnterior];
+    }
+    delete mapa[emailAnterior];
+}
+
 module.exports.CADMemoria = CADMemoria;
+module.exports.migrarEmailRelacionado = migrarEmailRelacionado;
+module.exports.renombrarClaveMapa = renombrarClaveMapa;
