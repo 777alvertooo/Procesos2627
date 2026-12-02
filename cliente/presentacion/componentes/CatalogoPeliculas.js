@@ -7,7 +7,9 @@ function CatalogoPeliculas(selector) {
     let filtro = "todas";
     let consulta = "";
     let pestana = "pelicula";
-    // Filtros que resuelve el servidor; se conservan al volver al catálogo.
+    // Filtros propios de cada vista: series, pelicula:todas, pelicula:cine, pelicula:plataforma.
+    let estadosPorContexto = {};
+    let ultimoFiltroPelicula = "todas";
     let filtrosServidor = {};
     let opciones = { plataformas: [], generos: [] };
     let alFiltrar = null;
@@ -16,8 +18,12 @@ function CatalogoPeliculas(selector) {
         return (opciones.generos || []).slice();
     };
 
-    this.filtrosActivos = function () {
-        return Object.assign({}, filtrosServidor);
+    this.filtrosActivos = function (pestanaDestino) {
+        let clave = clavePara(pestanaDestino || pestana, pestanaDestino === "serie" ? "todas" : (ultimoFiltroPelicula || filtro));
+        let estado = estadosPorContexto[clave];
+        if (estado) return Object.assign({}, estado.filtros || {});
+        if (!pestanaDestino || pestanaDestino === pestana) return Object.assign({}, filtrosServidor);
+        return {};
     };
 
     this.mostrar = function (datos, abrir, marcar, crear, filtrar) {
@@ -28,20 +34,19 @@ function CatalogoPeliculas(selector) {
         alMarcar = marcar;
         alFiltrar = filtrar || null;
         opciones = datos.opcionesFiltro || opciones;
-        filtrosServidor = Object.assign({}, datos.filtros || {});
-        filtro = "todas";
-        consulta = "";
         pestana = datos.pestana === "serie" ? "serie" : "pelicula";
+        filtro = pestana === "serie" ? "todas" : ultimoFiltroPelicula;
+        cargarContexto(claveContexto());
         let cadena = '<div class="catalogo">';
         cadena = cadena + '<div class="barra-catalogo">';
         cadena = cadena + '<div class="busqueda-catalogo">';
-        cadena = cadena + '<input type="search" id="buscarPelicula" class="campo-busqueda" placeholder="Buscar película" aria-label="Buscar película">';
+        cadena = cadena + '<input type="search" id="buscarPelicula" class="campo-busqueda" placeholder="Buscar película" aria-label="Buscar película" value="' + Html.escapar(consulta) + '">';
         cadena = cadena + '<svg class="icono-buscar" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0A4.5 4.5 0 1 1 14 9.5 4.5 4.5 0 0 1 9.5 14z"></path></svg>';
         cadena = cadena + "</div>";
         cadena = cadena + '<div class="filtros-catalogo" role="group" aria-label="Filtrar cartelera">';
-        cadena = cadena + botonFiltro("todas", "Todas", true);
-        cadena = cadena + botonFiltro("cine", "En cines", false);
-        cadena = cadena + botonFiltro("plataforma", "En plataforma", false);
+        cadena = cadena + botonFiltro("todas", "Todas", filtro === "todas");
+        cadena = cadena + botonFiltro("cine", "En cines", filtro === "cine");
+        cadena = cadena + botonFiltro("plataforma", "En plataforma", filtro === "plataforma");
         if (datos.esAdmin) {
             cadena = cadena + '<button type="button" id="btnNuevaPelicula" class="btn btn-oliva btn-sm">Nueva película</button>';
         }
@@ -56,21 +61,29 @@ function CatalogoPeliculas(selector) {
 
         $(selector).find("#buscarPelicula").on("input", function () {
             consulta = $(this).val();
+            guardarContexto();
             actualizarQuitar();
             pintarFilas();
         });
         $(selector).find(".filtro-catalogo").on("click", function () {
-            filtro = $(this).attr("data-filtro");
+            let siguiente = $(this).attr("data-filtro");
+            if (siguiente === filtro) return;
+            guardarContexto();
+            filtro = siguiente;
+            ultimoFiltroPelicula = filtro;
+            cargarContexto(claveContexto());
             $(selector).find(".filtro-catalogo").removeClass("activo").attr("aria-pressed", "false");
             $(this).addClass("activo").attr("aria-pressed", "true");
-            actualizarFiltroPlataforma();
-            pintarFilas();
+            aplicarValoresFiltros();
+            actualizarVisibilidadPlataforma();
+            pedirFiltrado();
         });
         $(selector).find("#btnNuevaPelicula").on("click", function () {
             if (crear) crear();
         });
         $(selector).find(".selector-filtro").on("change", function () {
             filtrosServidor = leerFiltros();
+            guardarContexto();
             pedirFiltrado();
         });
         $(selector).find("#btnQuitarFiltros").on("click", function () {
@@ -78,9 +91,41 @@ function CatalogoPeliculas(selector) {
             $(selector).find("#buscarPelicula").val("");
             consulta = "";
             filtrosServidor = {};
+            guardarContexto();
             pedirFiltrado();
         });
     };
+
+    function clavePara(p, f) {
+        if (p === "serie") return "serie";
+        return "pelicula:" + (f || "todas");
+    }
+
+    function claveContexto() {
+        return clavePara(pestana, filtro);
+    }
+
+    function guardarContexto(clave) {
+        estadosPorContexto[clave || claveContexto()] = {
+            filtros: Object.assign({}, filtrosServidor),
+            consulta: consulta
+        };
+    }
+
+    function cargarContexto(clave) {
+        let estado = estadosPorContexto[clave] || { filtros: {}, consulta: "" };
+        filtrosServidor = Object.assign({}, estado.filtros || {});
+        consulta = estado.consulta || "";
+    }
+
+    function aplicarValoresFiltros() {
+        $(selector).find("#filtroPlataforma").val(filtrosServidor.plataforma || "");
+        $(selector).find("#filtroGenero").val(filtrosServidor.genero || "");
+        $(selector).find("#filtroValoracion").val(
+            filtrosServidor.valoracionMinima !== undefined ? String(filtrosServidor.valoracionMinima) : ""
+        );
+        $(selector).find("#buscarPelicula").val(consulta);
+    }
 
     function leerFiltros() {
         let filtros = {};
@@ -125,6 +170,10 @@ function CatalogoPeliculas(selector) {
         return pestana;
     };
 
+    this.guardarVistaActual = function () {
+        if ($(selector).find(".catalogo").length) guardarContexto();
+    };
+
     function aplicarPestana() {
         let series = pestana === "serie";
         $(selector).find("#buscarPelicula")
@@ -132,33 +181,27 @@ function CatalogoPeliculas(selector) {
             .attr("aria-label", series ? "Buscar serie" : "Buscar película");
         $(selector).find(".filtro-catalogo").toggle(!series);
         $(selector).find("#btnNuevaPelicula").text(series ? "Nueva serie" : "Nueva película");
-        actualizarFiltroPlataforma();
+        actualizarVisibilidadPlataforma();
     }
 
     // Plataforma solo en «Todas» / «En plataforma» (y en series). En «En cines» no tiene sentido.
-    function actualizarFiltroPlataforma() {
+    function actualizarVisibilidadPlataforma() {
         let series = pestana === "serie";
         let enCines = !series && filtro === "cine";
         let campo = $(selector).find("#campoFiltroPlataforma");
         let select = $(selector).find("#filtroPlataforma");
         let opcionCine = select.find("option[value='Ver en cine']");
-        let habiaPlataforma = !!filtrosServidor.plataforma;
 
         campo.prop("hidden", enCines);
-        // «Ver en cine» solo en la pestaña Todas de películas.
-        let ocultarVerCine = series || filtro === "plataforma" || filtro === "cine";
+        let ocultarVerCine = series || filtro !== "todas";
         opcionCine.prop("hidden", ocultarVerCine).prop("disabled", ocultarVerCine);
-
-        if (enCines || (ocultarVerCine && select.val() === "Ver en cine")) {
+        if (ocultarVerCine && select.val() === "Ver en cine") {
             select.val("");
+            if (filtrosServidor.plataforma === "Ver en cine") {
+                delete filtrosServidor.plataforma;
+                guardarContexto();
+            }
         }
-
-        filtrosServidor = leerFiltros();
-        if (habiaPlataforma && !filtrosServidor.plataforma) {
-            pedirFiltrado();
-            return;
-        }
-        actualizarQuitar();
     }
 
     function pintarFilas() {
