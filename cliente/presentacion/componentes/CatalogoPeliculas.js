@@ -18,6 +18,10 @@ function CatalogoPeliculas(selector) {
         return (opciones.generos || []).slice();
     };
 
+    this.recordarOpciones = function (opcionesFiltro) {
+        if (opcionesFiltro) opciones = opcionesFiltro;
+    };
+
     this.filtrosActivos = function (pestanaDestino) {
         let clave = clavePara(pestanaDestino || pestana, pestanaDestino === "serie" ? "todas" : (ultimoFiltroPelicula || filtro));
         let estado = estadosPorContexto[clave];

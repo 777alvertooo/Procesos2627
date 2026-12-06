@@ -349,6 +349,7 @@ function ControlWeb(rest) {
         vistaAncha(true);
         this.pintarNav(this.pestanaCatalogo === "serie" ? "series" : "peliculas");
         rest.obtenerPeliculas(catalogo.filtrosActivos(cw.pestanaCatalogo), function (datos) {
+            catalogo.recordarOpciones(datos.opcionesFiltro);
             datos.esAdmin = cw.esAdmin();
             datos.pestana = cw.pestanaCatalogo;
             catalogo.mostrar(datos, function (id) {
@@ -554,10 +555,25 @@ function ControlWeb(rest) {
         });
     };
 
+    function abrirCrearMatch() {
+        let pintar = function (generos) {
+            pantallaMatch.mostrar({ local: "crear", generos: generos || [] }, accionesMatch());
+        };
+        let generos = catalogo.generosDisponibles();
+        if (generos.length) return pintar(generos);
+        // Misma lista que opcionesFiltro del servidor (GENEROS_PELICULA), sin copiarla en el cliente.
+        rest.obtenerPeliculas({}, function (datos) {
+            catalogo.recordarOpciones(datos.opcionesFiltro);
+            pintar(catalogo.generosDisponibles());
+        }, function (mensaje, codigo) {
+            cw.tratarError(mensaje, codigo);
+        });
+    }
+
     function accionesMatch() {
         return {
             alCrear: function () {
-                pantallaMatch.mostrar({ local: "crear" }, accionesMatch());
+                abrirCrearMatch();
             },
             alUnirse: function () {
                 pantallaMatch.mostrar({ local: "unirse" }, accionesMatch());

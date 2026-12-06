@@ -13,7 +13,7 @@ function PantallaMatch(selector) {
         if (nueva !== firma) {
             firma = nueva;
             if (!vista) pintarMenu(selector, acciones);
-            else if (vista.local === "crear") pintarCrear(selector, acciones);
+            else if (vista.local === "crear") pintarCrear(selector, acciones, vista.generos);
             else if (vista.local === "unirse") pintarUnirse(selector, acciones);
             else if (vista.local === "historial") pintarHistorial(selector, vista, acciones);
             else pintarPartida(selector, vista, acciones);
@@ -120,7 +120,8 @@ function fechaCorta(fechaIso) {
     return dia + "/" + mes + " " + hora + ":" + minuto;
 }
 
-function pintarCrear(selector, acciones) {
+function pintarCrear(selector, acciones, generos) {
+    generos = generos || [];
     let cadena = '<section class="match-panel">';
     cadena = cadena + flechaVolver("btnVolverMatch");
     cadena = cadena + "<h1>Crear sesión</h1>";
@@ -142,7 +143,7 @@ function pintarCrear(selector, acciones) {
     cadena = cadena + '<label for="generoMatch">¿De qué género?</label>';
     cadena = cadena + '<select id="generoMatch" class="form-control campo-gris">';
     cadena = cadena + '<option value="cualquiera">Cualquiera</option>';
-    GENEROS_MATCH.forEach(function (genero) {
+    generos.forEach(function (genero) {
         cadena = cadena + "<option>" + Html.escapar(genero) + "</option>";
     });
     cadena = cadena + "</select></div>";
@@ -167,11 +168,6 @@ function pintarCrear(selector, acciones) {
         });
     });
 }
-
-const GENEROS_MATCH = [
-    "Acción", "Animación", "Aventura", "Bélico", "Ciencia ficción", "Comedia", "Crimen",
-    "Drama", "Fantasía", "Histórico", "Musical", "Romance", "Terror", "Thriller"
-];
 
 function campoMedio() {
     let cadena = '<label for="medioMatch">¿Qué queréis ver?</label>';
