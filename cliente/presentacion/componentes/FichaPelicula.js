@@ -11,6 +11,7 @@ function FichaPelicula(selector) {
         cadena = cadena + '<img class="ficha-cartel" src="' + Html.escapar(pelicula.cartel) + '" alt="Cartel de ' + Html.escapar(pelicula.titulo) + '">';
         cadena = cadena + "<div>";
         cadena = cadena + "<h1>" + Html.escapar(pelicula.titulo) + "</h1>";
+        cadena = cadena + generosHtml(pelicula);
         cadena = cadena + dondeVerHtml(pelicula);
         cadena = cadena + '<h2 class="titulo-sinopsis">Sinopsis</h2>';
         cadena = cadena + '<p class="ficha-sinopsis">' + Html.escapar(pelicula.sinopsis) + "</p>";
@@ -118,6 +119,17 @@ function temporadasHtml(pelicula) {
         cadena = cadena + " · " + capitulos + (capitulos === 1 ? " capítulo" : " capítulos") + "</li>";
     });
     cadena = cadena + "</ul>";
+    return cadena;
+}
+
+function generosHtml(pelicula) {
+    let generos = pelicula.generos || [];
+    if (!generos.length) return "";
+    let cadena = '<p class="ficha-dato ficha-generos"><span>Géneros</span> ';
+    cadena = cadena + generos.map(function (genero) {
+        return '<span class="etiqueta-genero">' + Html.escapar(genero) + "</span>";
+    }).join(" ");
+    cadena = cadena + "</p>";
     return cadena;
 }
 

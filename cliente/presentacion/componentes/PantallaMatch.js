@@ -13,7 +13,7 @@ function PantallaMatch(selector) {
         if (nueva !== firma) {
             firma = nueva;
             if (!vista) pintarMenu(selector, acciones);
-            else if (vista.local === "crear") pintarCrear(selector, acciones);
+            else if (vista.local === "crear") pintarCrear(selector, acciones, vista.generos);
             else if (vista.local === "unirse") pintarUnirse(selector, acciones);
             else if (vista.local === "historial") pintarHistorial(selector, vista, acciones);
             else pintarPartida(selector, vista, acciones);
@@ -120,7 +120,8 @@ function fechaCorta(fechaIso) {
     return dia + "/" + mes + " " + hora + ":" + minuto;
 }
 
-function pintarCrear(selector, acciones) {
+function pintarCrear(selector, acciones, generos) {
+    generos = generos || [];
     let cadena = '<section class="match-panel">';
     cadena = cadena + flechaVolver("btnVolverMatch");
     cadena = cadena + "<h1>Crear sesión</h1>";
@@ -138,6 +139,14 @@ function pintarCrear(selector, acciones) {
     cadena = cadena + '<option value="cualquiera">-</option>';
     cadena = cadena + "<option>Netflix</option><option>Prime Video</option><option>Disney+</option><option>Max</option><option>Filmin</option>";
     cadena = cadena + "</select></div>";
+    cadena = cadena + '<div id="grupoGeneroMatch">';
+    cadena = cadena + '<label for="generoMatch">¿De qué género?</label>';
+    cadena = cadena + '<select id="generoMatch" class="form-control campo-gris">';
+    cadena = cadena + '<option value="cualquiera">Cualquiera</option>';
+    generos.forEach(function (genero) {
+        cadena = cadena + "<option>" + Html.escapar(genero) + "</option>";
+    });
+    cadena = cadena + "</select></div>";
     cadena = cadena + '<div class="match-acciones">';
     cadena = cadena + '<button type="submit" class="btn btn-oliva">Crear</button>';
     cadena = cadena + "</div></form></section>";
@@ -154,7 +163,8 @@ function pintarCrear(selector, acciones) {
         acciones.alConfirmarCrear({
             medio: medio,
             tipo: tipo,
-            plataforma: plataforma
+            plataforma: plataforma,
+            genero: $("#generoMatch").val() || "cualquiera"
         });
     });
 }
@@ -308,5 +318,6 @@ function textoFiltro(filtro) {
     if (filtro.medio === "pelicula" && filtro.tipo === "cine") texto = texto + " en cines";
     if (filtro.medio === "pelicula" && filtro.tipo === "plataforma") texto = texto + " en plataforma";
     if (filtro.plataforma && filtro.plataforma !== "cualquiera") texto = texto + " · " + filtro.plataforma;
+    if (filtro.genero && filtro.genero !== "cualquiera") texto = texto + " · " + filtro.genero;
     return texto;
 }

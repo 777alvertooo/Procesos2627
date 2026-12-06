@@ -24,7 +24,7 @@ describe("filtros combinados del catálogo", function () {
                 });
                 expect(desconocidos).toEqual([]);
                 expect(res.opcionesFiltro.generos).toEqual(GENEROS_PELICULA.slice());
-                expect(res.opcionesFiltro.plataformas).toEqual(["Disney+", "Filmin", "Max", "Netflix", "Prime Video"]);
+                expect(res.opcionesFiltro.plataformas).toEqual(["Ver en cine", "Disney+", "Filmin", "Max", "Netflix", "Prime Video"]);
                 done();
             });
         });
@@ -35,6 +35,18 @@ describe("filtros combinados del catálogo", function () {
             sistema.listarPeliculas(ana, function (res) {
                 expect(res.peliculas.length).toEqual(330);
                 expect(res.filtros).toEqual({});
+                done();
+            });
+        });
+    });
+
+    it("filtra películas en cine con la opción Ver en cine", function (done) {
+        entrar(sistema, "ana@test.com", "ana", function (ana) {
+            sistema.listarPeliculas(ana, { plataforma: "Ver en cine" }, function (res) {
+                expect(res.filtros).toEqual({ plataforma: "Ver en cine" });
+                expect(res.peliculas.length).toBeGreaterThan(0);
+                expect(res.peliculas.every(function (p) { return p.tipo === "cine"; })).toEqual(true);
+                expect(res.peliculas.every(function (p) { return p.medio !== "serie"; })).toEqual(true);
                 done();
             });
         });
