@@ -52,15 +52,15 @@ function FichaPelicula(selector) {
                 acciones.alBorrar(pelicula.id, pelicula.titulo);
             });
         }
+        if (datos.miValoracion) {
+            pintarEstrellas(datos.miValoracion.puntuacion);
+            $("#textoValoracion").val(datos.miValoracion.texto || "").data("puntuacion", datos.miValoracion.puntuacion);
+        }
         $("#btnValorar").on("click", function () {
             acciones.alValorar(puntuacionElegida(), $("#textoValoracion").val());
         });
         $(".btn-estrella").on("click", function () {
-            let valor = Number($(this).attr("data-valor"));
-            $(".btn-estrella").each(function () {
-                $(this).toggleClass("activa", Number($(this).attr("data-valor")) <= valor);
-            });
-            $("#textoValoracion").data("puntuacion", valor);
+            pintarEstrellas(Number($(this).attr("data-valor")));
         });
         $(".btn-reaccion").on("click", function () {
             acciones.alReaccionar($(this).attr("data-id"), $(this).attr("data-tipo"));
@@ -90,7 +90,7 @@ function puntuacionElegida() {
 
 function zonaOpinion(datos) {
     let comentarios = datos.comentarios || [];
-    let cadena = formularioValoracion();
+    let cadena = formularioValoracion(datos.miValoracion);
     cadena = cadena + '<section id="zonaComentarios" class="zona-opinion">';
     cadena = cadena + "<h2>Comentarios</h2>";
     cadena = cadena + '<p class="media-peli">Nota media: <strong>' + formatearMedia(datos.media) + "</strong> / 5</p>";
@@ -149,9 +149,10 @@ function bloqueCines(cines) {
     return cadena;
 }
 
-function formularioValoracion() {
+function formularioValoracion(miValoracion) {
+    let editando = !!miValoracion;
     let cadena = '<div id="formularioValoracion" class="formulario-valoracion">';
-    cadena = cadena + "<h3>Tu puntuación</h3>";
+    cadena = cadena + "<h3>" + (editando ? "Editar tu puntuación" : "Tu puntuación") + "</h3>";
     cadena = cadena + '<div class="selector-estrellas" role="group" aria-label="Puntuación de 1 a 5">';
     let i;
     for (i = 1; i <= 5; i++) {
@@ -159,9 +160,18 @@ function formularioValoracion() {
     }
     cadena = cadena + "</div>";
     cadena = cadena + '<textarea id="textoValoracion" class="campo-comentario" maxlength="500" placeholder="Qué te ha parecido"></textarea>';
-    cadena = cadena + '<button type="button" id="btnValorar" class="btn btn-oliva">Publicar puntuación</button>';
-    cadena = cadena + "</div>";
+    cadena = cadena + '<button type="button" id="btnValorar" class="btn btn-oliva">';
+    cadena = cadena + (editando ? "Guardar cambios" : "Publicar puntuación");
+    cadena = cadena + "</button></div>";
     return cadena;
+}
+
+function pintarEstrellas(valor) {
+    let puntuacion = Number(valor) || 0;
+    $(".btn-estrella").each(function () {
+        $(this).toggleClass("activa", Number($(this).attr("data-valor")) <= puntuacion);
+    });
+    $("#textoValoracion").data("puntuacion", puntuacion);
 }
 
 function textoComentarios(numero) {

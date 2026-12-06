@@ -126,7 +126,7 @@ describe("cartelera", function () {
         });
     });
 
-    it("rechaza una puntuación fuera de rango o un comentario vacío, y admite otra valoración", function (done) {
+    it("rechaza una puntuación inválida y permite editar la única valoración del usuario", function (done) {
         entrar(sistema, "ana@test.com", "ana", function (ana) {
             sistema.valorarPelicula(ana, { peliculaId: "interstellar", puntuacion: 6, texto: "hola" }, function (rango) {
                 expect(rango.tipo).toEqual(TipoError.VALIDACION);
@@ -136,12 +136,18 @@ describe("cartelera", function () {
                         expect(ausente.tipo).toEqual(TipoError.NO_ENCONTRADO);
                         sistema.valorarPelicula(ana, { peliculaId: "interstellar", puntuacion: 4, texto: "El tiempo pesa" }, function (ok) {
                             expect(ok.ok).toEqual(true);
+                            expect(ok.actualizada).toEqual(false);
                             sistema.valorarPelicula(ana, { peliculaId: "interstellar", puntuacion: 2, texto: "otra" }, function (otra) {
                                 expect(otra.ok).toEqual(true);
+                                expect(otra.actualizada).toEqual(true);
                                 sistema.obtenerPelicula(ana, "interstellar", function (ficha) {
-                                    expect(ficha.numeroComentarios).toEqual(2);
-                                    expect(ficha.media).toEqual(3);
+                                    expect(ficha.numeroComentarios).toEqual(1);
+                                    expect(ficha.media).toEqual(2);
                                     expect(ficha.yaValorada).toEqual(true);
+                                    expect(ficha.miValoracion.puntuacion).toEqual(2);
+                                    expect(ficha.miValoracion.texto).toEqual("otra");
+                                    expect(ficha.comentarios[0].texto).toEqual("otra");
+                                    expect(ficha.comentarios[0].puntuacion).toEqual(2);
                                     done();
                                 });
                             });

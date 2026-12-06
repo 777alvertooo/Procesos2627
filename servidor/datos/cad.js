@@ -148,8 +148,9 @@ function CAD() {
     };
 
     this.buscarValoracion = function (email, peliculaId, callback) {
-        this.valoraciones.findOne({ email: email, peliculaId: peliculaId }, { projection: { _id: 0 } })
-            .then(function (valoracion) { callback(undefined, valoracion || undefined); })
+        this.valoraciones.find({ email: email, peliculaId: peliculaId }, { projection: { _id: 0 } })
+            .sort({ fecha: -1 }).limit(1).toArray()
+            .then(function (lista) { callback(undefined, lista[0] || undefined); })
             .catch(callback);
     };
 
@@ -162,6 +163,33 @@ function CAD() {
     this.insertarValoracion = function (valoracion, callback) {
         this.valoraciones.insertOne(limpiar(valoracion))
             .then(function () { callback(); })
+            .catch(callback);
+    };
+
+    this.actualizarValoracion = function (email, peliculaId, datos, callback) {
+        let cad = this;
+        this.valoraciones.find({ email: email, peliculaId: peliculaId }, { projection: { _id: 0 } })
+            .sort({ fecha: -1 }).toArray()
+            .then(function (lista) {
+                if (!lista.length) return Promise.reject(new Error("Valoración ausente"));
+                let principal = lista[0];
+                let extras = lista.slice(1).map(function (valoracion) { return valoracion.id; });
+                let cambios = {
+                    puntuacion: datos.puntuacion,
+                    texto: datos.texto,
+                    fecha: datos.fecha
+                };
+                if (datos.nick) cambios.nick = datos.nick;
+                return cad.valoraciones.updateOne({ id: principal.id }, { $set: cambios })
+                    .then(function () {
+                        if (!extras.length) return;
+                        return cad.valoraciones.deleteMany({ id: { $in: extras } });
+                    })
+                    .then(function () {
+                        return Object.assign({}, principal, cambios);
+                    });
+            })
+            .then(function (actualizada) { callback(undefined, actualizada); })
             .catch(callback);
     };
 
@@ -184,7 +212,7 @@ function CAD() {
     };
 
     this.listarValoracionesDesde = function (desdeIso, callback) {
-        this.valoraciones.find({ fecha: { $gte: desdeIso } }, { projection: { _id: 0, peliculaId: 1, puntuacion: 1, fecha: 1 } }).toArray()
+        this.valoraciones.find({ fecha: { $gte: desdeIso } }, { projection: { _id: 0, peliculaId: 1, puntuacion: 1, fecha: 1, email: 1 } }).toArray()
             .then(function (lista) { callback(undefined, lista); })
             .catch(callback);
     };

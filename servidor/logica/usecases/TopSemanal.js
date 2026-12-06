@@ -28,19 +28,25 @@ function TopSemanal(cad, opciones) {
 }
 
 function mediasDe(valoraciones) {
-    let acumulado = {};
+    let porPelicula = {};
     (valoraciones || []).forEach(function (valoracion) {
         let puntos = Number(valoracion.puntuacion);
         if (!valoracion.peliculaId || !puntos) return;
-        if (!acumulado[valoracion.peliculaId]) acumulado[valoracion.peliculaId] = { suma: 0, cuenta: 0 };
-        acumulado[valoracion.peliculaId].suma = acumulado[valoracion.peliculaId].suma + puntos;
-        acumulado[valoracion.peliculaId].cuenta = acumulado[valoracion.peliculaId].cuenta + 1;
+        let claveUsuario = valoracion.email || valoracion.id;
+        if (!porPelicula[valoracion.peliculaId]) porPelicula[valoracion.peliculaId] = {};
+        let actual = porPelicula[valoracion.peliculaId][claveUsuario];
+        if (!actual || String(valoracion.fecha || "") >= String(actual.fecha || "")) {
+            porPelicula[valoracion.peliculaId][claveUsuario] = valoracion;
+        }
     });
     let medias = {};
-    Object.keys(acumulado).forEach(function (id) {
+    Object.keys(porPelicula).forEach(function (id) {
+        let unicas = Object.keys(porPelicula[id]).map(function (clave) { return porPelicula[id][clave]; });
+        let suma = 0;
+        unicas.forEach(function (valoracion) { suma = suma + Number(valoracion.puntuacion); });
         medias[id] = {
-            media: acumulado[id].suma / acumulado[id].cuenta,
-            cuenta: acumulado[id].cuenta
+            media: suma / unicas.length,
+            cuenta: unicas.length
         };
     });
     return medias;

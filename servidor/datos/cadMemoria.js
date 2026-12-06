@@ -153,9 +153,13 @@ function CADMemoria() {
     };
 
     this.buscarValoracion = function (email, peliculaId, callback) {
-        callback(undefined, copiar(this.valoraciones.find(function (valoracion) {
+        let propias = this.valoraciones.filter(function (valoracion) {
             return valoracion.email === email && valoracion.peliculaId === peliculaId;
-        })));
+        });
+        propias.sort(function (a, b) {
+            return String(b.fecha || "").localeCompare(String(a.fecha || ""));
+        });
+        callback(undefined, copiar(propias[0]));
     };
 
     this.buscarValoracionPorId = function (id, callback) {
@@ -165,6 +169,25 @@ function CADMemoria() {
     this.insertarValoracion = function (valoracion, callback) {
         this.valoraciones.push(Object.assign({}, valoracion));
         callback();
+    };
+
+    this.actualizarValoracion = function (email, peliculaId, datos, callback) {
+        let propias = this.valoraciones.filter(function (valoracion) {
+            return valoracion.email === email && valoracion.peliculaId === peliculaId;
+        });
+        if (!propias.length) return callback(new Error("Valoración ausente"));
+        propias.sort(function (a, b) {
+            return String(b.fecha || "").localeCompare(String(a.fecha || ""));
+        });
+        let principal = propias[0];
+        principal.puntuacion = datos.puntuacion;
+        principal.texto = datos.texto;
+        principal.fecha = datos.fecha;
+        if (datos.nick) principal.nick = datos.nick;
+        this.valoraciones = this.valoraciones.filter(function (valoracion) {
+            return !(valoracion.email === email && valoracion.peliculaId === peliculaId && valoracion.id !== principal.id);
+        });
+        callback(undefined, Object.assign({}, principal));
     };
 
     this.listarValoraciones = function (peliculaId, callback) {

@@ -23,6 +23,11 @@ function ObtenerPelicula(cad) {
                             pelicula: PeliculaMapper.aPublica(pelicula),
                             enLista: enLista,
                             yaValorada: !!propia,
+                            miValoracion: propia ? {
+                                id: propia.id,
+                                puntuacion: propia.puntuacion,
+                                texto: propia.texto
+                            } : null,
                             media: datos.media,
                             numeroComentarios: datos.comentarios.length,
                             comentarios: datos.comentarios
@@ -37,13 +42,14 @@ function ObtenerPelicula(cad) {
 function montarComentarios(cad, email, peliculaId, callback) {
     cad.listarValoraciones(peliculaId, function (err, valoraciones) {
         if (err) return callback(err);
-        let idsValoracion = valoraciones.map(function (valoracion) { return valoracion.id; });
+        let unicas = ultimaPorUsuario(valoraciones);
+        let idsValoracion = unicas.map(function (valoracion) { return valoracion.id; });
         cad.listarRespuestas(idsValoracion, function (err, respuestas) {
             if (err) return callback(err);
             let ids = idsValoracion.concat(respuestas.map(function (respuesta) { return respuesta.id; }));
             cad.listarReacciones(ids, function (err, reacciones) {
                 if (err) return callback(err);
-                let comentarios = valoraciones.map(function (valoracion) {
+                let comentarios = unicas.map(function (valoracion) {
                     let propias = respuestas.filter(function (respuesta) {
                         return respuesta.valoracionId === valoracion.id;
                     });
@@ -90,10 +96,23 @@ function contar(reacciones, comentarioId, email) {
 }
 
 function mediaDe(valoraciones) {
-    if (!valoraciones.length) return null;
+    let unicas = ultimaPorUsuario(valoraciones);
+    if (!unicas.length) return null;
     let suma = 0;
-    valoraciones.forEach(function (valoracion) { suma = suma + valoracion.puntuacion; });
-    return Math.round((suma / valoraciones.length) * 10) / 10;
+    unicas.forEach(function (valoracion) { suma = suma + valoracion.puntuacion; });
+    return Math.round((suma / unicas.length) * 10) / 10;
+}
+
+function ultimaPorUsuario(valoraciones) {
+    let porEmail = {};
+    (valoraciones || []).forEach(function (valoracion) {
+        let clave = valoracion.email || valoracion.id;
+        let actual = porEmail[clave];
+        if (!actual || String(valoracion.fecha || "") >= String(actual.fecha || "")) {
+            porEmail[clave] = valoracion;
+        }
+    });
+    return Object.keys(porEmail).map(function (clave) { return porEmail[clave]; });
 }
 
 module.exports.ObtenerPelicula = ObtenerPelicula;
