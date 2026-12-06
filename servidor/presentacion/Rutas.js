@@ -30,6 +30,7 @@ const { CrearPeliculaHandler } = require("./handlers/CrearPeliculaHandler.js");
 const { ActualizarPeliculaHandler } = require("./handlers/ActualizarPeliculaHandler.js");
 const { EliminarPeliculaHandler } = require("./handlers/EliminarPeliculaHandler.js");
 const { CrearSesionMatchHandler, UnirseSesionMatchHandler, ObtenerSesionMatchHandler, ElegirMatchHandler, ReiniciarSesionMatchHandler, CerrarSesionMatchHandler, ListarHistorialMatchHandler } = require("./handlers/SesionMatchHandler.js");
+const { ObtenerResumenHandler } = require("./handlers/ObtenerResumenHandler.js");
 const { NoEncontradoHandler } = require("./handlers/NoEncontradoHandler.js");
 const { ErrorPeticionHandler } = require("./handlers/ErrorPeticionHandler.js");
 
@@ -56,6 +57,7 @@ function Rutas(sistema, log, clienteGoogle) {
     this.router.delete("/eliminarUsuario/:email", haIniciado, new EliminarUsuarioHandler(sistema).manejar);
     this.router.put("/actualizarPerfil", haIniciado, new ActualizarPerfilHandler(sistema).manejar);
     this.router.put("/actualizarUsuario/:email", haIniciado, new ActualizarUsuarioHandler(sistema).manejar);
+    this.router.get("/obtenerResumen", haIniciado, new ObtenerResumenHandler(sistema).manejar);
 
     this.router.get("/obtenerPeliculas", haIniciado, new ListarPeliculasHandler(sistema).manejar);
     this.router.get("/obtenerTopSemanal", haIniciado, new TopSemanalHandler(sistema).manejar);

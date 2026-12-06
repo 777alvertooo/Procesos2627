@@ -178,8 +178,12 @@ function ControlWeb(rest) {
     };
 
     this.mostrarDetallePerfil = function () {
-        detallePerfil.mostrar(this.usuario, function () {
-            cw.mostrarEdicionPerfil();
+        let alEditar = function () { cw.mostrarEdicionPerfil(); };
+        rest.obtenerResumen(function (resumen) {
+            detallePerfil.mostrar(cw.usuario, alEditar, resumen);
+        }, function (mensaje, codigo) {
+            detallePerfil.mostrar(cw.usuario, alEditar, null);
+            if (codigo !== 401) cw.tratarError(mensaje, codigo);
         });
     };
 

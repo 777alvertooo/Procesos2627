@@ -199,6 +199,12 @@ function CADMemoria() {
         }).map(function (valoracion) { return Object.assign({}, valoracion); }));
     };
 
+    this.listarTodasValoraciones = function (callback) {
+        callback(undefined, this.valoraciones.map(function (valoracion) {
+            return Object.assign({}, valoracion);
+        }));
+    };
+
     this.insertarRespuesta = function (respuesta, callback) {
         this.respuestas.push(Object.assign({}, respuesta));
         callback();
@@ -211,6 +217,12 @@ function CADMemoria() {
     this.listarRespuestas = function (valoracionIds, callback) {
         callback(undefined, this.respuestas.filter(function (respuesta) {
             return valoracionIds.indexOf(respuesta.valoracionId) !== -1;
+        }).map(function (respuesta) { return Object.assign({}, respuesta); }));
+    };
+
+    this.listarRespuestasUsuario = function (email, callback) {
+        callback(undefined, this.respuestas.filter(function (respuesta) {
+            return respuesta.email === email;
         }).map(function (respuesta) { return Object.assign({}, respuesta); }));
     };
 

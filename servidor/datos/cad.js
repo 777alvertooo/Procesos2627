@@ -195,6 +195,12 @@ function CAD() {
             .catch(callback);
     };
 
+    this.listarTodasValoraciones = function (callback) {
+        this.valoraciones.find({}, { projection: { _id: 0 } }).toArray()
+            .then(function (lista) { callback(undefined, lista); })
+            .catch(callback);
+    };
+
     this.insertarRespuesta = function (respuesta, callback) {
         this.respuestas.insertOne(limpiar(respuesta))
             .then(function () { callback(); })
@@ -209,6 +215,12 @@ function CAD() {
 
     this.listarRespuestas = function (valoracionIds, callback) {
         this.respuestas.find({ valoracionId: { $in: valoracionIds } }, { projection: { _id: 0 } }).toArray()
+            .then(function (lista) { callback(undefined, lista); })
+            .catch(callback);
+    };
+
+    this.listarRespuestasUsuario = function (email, callback) {
+        this.respuestas.find({ email: email }, { projection: { _id: 0 } }).toArray()
             .then(function (lista) { callback(undefined, lista); })
             .catch(callback);
     };
