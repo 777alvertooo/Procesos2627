@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, fix/valoracion-unica-atomica]
 
 jobs:
   pruebas:
@@ -13,8 +13,6 @@ jobs:
         image: mongo:8.0
         ports:
           - 27017/tcp
-    env:
-      MONGO_TEST_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports[27017] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +21,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+        env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports[27017] }}
