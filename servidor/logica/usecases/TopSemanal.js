@@ -1,6 +1,7 @@
 const { ErrorSistema } = require("../errores/ErrorSistema.js");
 const { exigirSesion } = require("../autorizacion/exigirSesion.js");
 const { PeliculaMapper } = require("../mappers/PeliculaMapper.js");
+const { ultimasPorUsuario } = require("../servicios/Valoraciones.js");
 
 const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 const TOP = 5;
@@ -28,25 +29,19 @@ function TopSemanal(cad, opciones) {
 }
 
 function mediasDe(valoraciones) {
-    let porPelicula = {};
-    (valoraciones || []).forEach(function (valoracion) {
+    let acumulado = {};
+    ultimasPorUsuario(valoraciones).forEach(function (valoracion) {
         let puntos = Number(valoracion.puntuacion);
         if (!valoracion.peliculaId || !puntos) return;
-        let claveUsuario = valoracion.email || valoracion.id;
-        if (!porPelicula[valoracion.peliculaId]) porPelicula[valoracion.peliculaId] = {};
-        let actual = porPelicula[valoracion.peliculaId][claveUsuario];
-        if (!actual || String(valoracion.fecha || "") >= String(actual.fecha || "")) {
-            porPelicula[valoracion.peliculaId][claveUsuario] = valoracion;
-        }
+        if (!acumulado[valoracion.peliculaId]) acumulado[valoracion.peliculaId] = { suma: 0, cuenta: 0 };
+        acumulado[valoracion.peliculaId].suma += puntos;
+        acumulado[valoracion.peliculaId].cuenta += 1;
     });
     let medias = {};
-    Object.keys(porPelicula).forEach(function (id) {
-        let unicas = Object.keys(porPelicula[id]).map(function (clave) { return porPelicula[id][clave]; });
-        let suma = 0;
-        unicas.forEach(function (valoracion) { suma = suma + Number(valoracion.puntuacion); });
+    Object.keys(acumulado).forEach(function (id) {
         medias[id] = {
-            media: suma / unicas.length,
-            cuenta: unicas.length
+            media: acumulado[id].suma / acumulado[id].cuenta,
+            cuenta: acumulado[id].cuenta
         };
     });
     return medias;

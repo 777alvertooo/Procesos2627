@@ -84,3 +84,9 @@ timestamp: 2026-10-28
 - **Qué se decidió:** Crear, editar y borrar una película exige sesión de administrador. Borrar también quita pendientes, puntuaciones, respuestas y reacciones de esa película.
 - **Por qué:** El catálogo deja de ser solo de lectura y el usuario normal no debe cambiar la cartelera.
 - **Estado:** vigente.
+
+## D-14 — Una valoración editable por usuario y título
+
+- **Qué se decidió:** Guardado mediante `upsert` e índice único `(email, peliculaId)`. La última nota por usuario se usa en catálogo y ficha, y en el Top dentro de su ventana de siete días. Los duplicados históricos se convierten en respuestas del voto conservado, manteniendo sus ids, contenido y reacciones y reasignando sus respuestas.
+- **Por qué:** Cumplir #48 también con envíos simultáneos y conservar los hilos anteriores al cambiar el modelo de valoración de #49. La migración se ejecuta antes de servir peticiones y se puede reanudar tras un fallo; requiere detener los escritores antiguos durante el despliegue.
+- **Estado:** propuesta de corrección para #49; pendiente de integración por el autor.

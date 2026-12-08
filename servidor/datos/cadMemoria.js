@@ -2,6 +2,8 @@ const { CATALOGO_PELICULAS } = require("./catalogoPeliculas.js");
 const { CATALOGO_SERIES } = require("./catalogoSeries.js");
 const { CATALOGO_PELICULAS_EXTRA, CATALOGO_SERIES_EXTRA } = require("./catalogoAmpliacion.js");
 const { generosDe } = require("./generosCatalogo.js");
+const { normalizarValoracionesMemoria } = require("./normalizarValoraciones.js");
+const { compararValoraciones, ultimasPorUsuario } = require("../logica/servicios/Valoraciones.js");
 
 function CADMemoria() {
     this.usuarios = {};
@@ -24,6 +26,7 @@ function CADMemoria() {
     this.historialMatch = [];
 
     this.conectar = function (uri, nombreBD, callback) {
+        normalizarValoracionesMemoria(this);
         callback();
     };
 
@@ -153,12 +156,11 @@ function CADMemoria() {
     };
 
     this.buscarValoracion = function (email, peliculaId, callback) {
+        normalizarValoracionesMemoria(this);
         let propias = this.valoraciones.filter(function (valoracion) {
             return valoracion.email === email && valoracion.peliculaId === peliculaId;
         });
-        propias.sort(function (a, b) {
-            return String(b.fecha || "").localeCompare(String(a.fecha || ""));
-        });
+        propias.sort(compararValoraciones);
         callback(undefined, copiar(propias[0]));
     };
 
@@ -167,30 +169,28 @@ function CADMemoria() {
     };
 
     this.insertarValoracion = function (valoracion, callback) {
+        if (this.valoraciones.some(function (v) { return v.email === valoracion.email && v.peliculaId === valoracion.peliculaId; })) {
+            return callback(Object.assign(new Error("Valoración duplicada"), { code: 11000 }));
+        }
         this.valoraciones.push(Object.assign({}, valoracion));
         callback();
     };
 
-    this.actualizarValoracion = function (email, peliculaId, datos, callback) {
-        let propias = this.valoraciones.filter(function (valoracion) {
-            return valoracion.email === email && valoracion.peliculaId === peliculaId;
+    this.guardarValoracion = function (valoracion, callback) {
+        normalizarValoracionesMemoria(this);
+        let principal = this.valoraciones.find(function (v) {
+            return v.email === valoracion.email && v.peliculaId === valoracion.peliculaId;
         });
-        if (!propias.length) return callback(new Error("Valoración ausente"));
-        propias.sort(function (a, b) {
-            return String(b.fecha || "").localeCompare(String(a.fecha || ""));
-        });
-        let principal = propias[0];
-        principal.puntuacion = datos.puntuacion;
-        principal.texto = datos.texto;
-        principal.fecha = datos.fecha;
-        if (datos.nick) principal.nick = datos.nick;
-        this.valoraciones = this.valoraciones.filter(function (valoracion) {
-            return !(valoracion.email === email && valoracion.peliculaId === peliculaId && valoracion.id !== principal.id);
-        });
-        callback(undefined, Object.assign({}, principal));
+        if (principal) {
+            Object.assign(principal, { puntuacion: valoracion.puntuacion, texto: valoracion.texto, fecha: valoracion.fecha, nick: valoracion.nick });
+        } else {
+            this.valoraciones.push(Object.assign({}, valoracion));
+        }
+        callback(undefined, { actualizada: !!principal });
     };
 
     this.listarValoraciones = function (peliculaId, callback) {
+        normalizarValoracionesMemoria(this);
         callback(undefined, this.valoraciones.filter(function (valoracion) {
             return valoracion.peliculaId === peliculaId;
         }).map(function (valoracion) { return Object.assign({}, valoracion); }));
@@ -198,7 +198,7 @@ function CADMemoria() {
 
     this.mediasValoracion = function (callback) {
         let acumulado = {};
-        this.valoraciones.forEach(function (valoracion) {
+        ultimasPorUsuario(this.valoraciones).forEach(function (valoracion) {
             let puntos = Number(valoracion.puntuacion);
             if (!valoracion.peliculaId || !puntos) return;
             if (!acumulado[valoracion.peliculaId]) acumulado[valoracion.peliculaId] = { suma: 0, cuenta: 0 };

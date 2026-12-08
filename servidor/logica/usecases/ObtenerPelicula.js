@@ -2,6 +2,7 @@ const { ErrorSistema } = require("../errores/ErrorSistema.js");
 const { TipoError } = require("../enums/TipoError.js");
 const { exigirSesion } = require("../autorizacion/exigirSesion.js");
 const { PeliculaMapper } = require("../mappers/PeliculaMapper.js");
+const { ultimasPorUsuario } = require("../servicios/Valoraciones.js");
 
 function ObtenerPelicula(cad) {
     this.ejecutar = function (solicitante, id, callback) {
@@ -42,7 +43,7 @@ function ObtenerPelicula(cad) {
 function montarComentarios(cad, email, peliculaId, callback) {
     cad.listarValoraciones(peliculaId, function (err, valoraciones) {
         if (err) return callback(err);
-        let unicas = ultimaPorUsuario(valoraciones);
+        let unicas = ultimasPorUsuario(valoraciones);
         let idsValoracion = unicas.map(function (valoracion) { return valoracion.id; });
         cad.listarRespuestas(idsValoracion, function (err, respuestas) {
             if (err) return callback(err);
@@ -96,23 +97,11 @@ function contar(reacciones, comentarioId, email) {
 }
 
 function mediaDe(valoraciones) {
-    let unicas = ultimaPorUsuario(valoraciones);
+    let unicas = ultimasPorUsuario(valoraciones);
     if (!unicas.length) return null;
     let suma = 0;
     unicas.forEach(function (valoracion) { suma = suma + valoracion.puntuacion; });
     return Math.round((suma / unicas.length) * 10) / 10;
-}
-
-function ultimaPorUsuario(valoraciones) {
-    let porEmail = {};
-    (valoraciones || []).forEach(function (valoracion) {
-        let clave = valoracion.email || valoracion.id;
-        let actual = porEmail[clave];
-        if (!actual || String(valoracion.fecha || "") >= String(actual.fecha || "")) {
-            porEmail[clave] = valoracion;
-        }
-    });
-    return Object.keys(porEmail).map(function (clave) { return porEmail[clave]; });
 }
 
 module.exports.ObtenerPelicula = ObtenerPelicula;

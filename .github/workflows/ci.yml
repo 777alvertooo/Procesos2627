@@ -8,6 +8,13 @@ on:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8.0
+        ports:
+          - 27017/tcp
+    env:
+      MONGO_TEST_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports[27017] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

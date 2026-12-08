@@ -88,7 +88,7 @@ En el cliente, los componentes solo pintan HTML y avisan de los eventos; `contro
 | GET | `/obtenerPendientes` | Usuario autenticado | Lista de títulos pendientes de ver |
 | POST | `/anadirPendiente` | Usuario autenticado | Añade un título a pendientes (`peliculaId`); no admite uno ya comentado |
 | DELETE | `/quitarPendiente/:id` | Usuario autenticado | Quita un título de pendientes |
-| POST | `/valorarPelicula` | Usuario autenticado | Puntuación de 1 a 5 y comentario; se puede repetir |
+| POST | `/valorarPelicula` | Usuario autenticado | Crea una valoración o edita la existente del mismo usuario y título |
 | POST | `/responderComentario` | Usuario autenticado | Respuesta a un comentario; exige haber puntuado ese título |
 | POST | `/reaccionarComentario` | Usuario autenticado | Like o dislike; el mismo tipo otra vez lo retira. Exige haber puntuado |
 | POST | `/crearPelicula` | Administrador | Crea una película (cine o plataforma) o una serie |
@@ -128,6 +128,35 @@ La aplicación queda en `http://localhost:3000`.
 npm test          # Linux, macOS y CI
 npm run testW     # Windows (PowerShell / cmd)
 ```
+
+La suite incluye regresiones de valoraciones en memoria. Para ejecutar también las
+pruebas con MongoDB real, arrancar una instancia local de pruebas y definir
+`MONGO_TEST_URI=mongodb://127.0.0.1:27017` antes del comando anterior. No se usa
+`MONGO_URI`: las pruebas solo aceptan localhost, crean bases `pr49_test_*` con un
+sufijo aleatorio y las eliminan al terminar. `npm run test:valoraciones` ejecuta
+solo estas regresiones. Sin `MONGO_TEST_URI`, los casos de MongoDB se omiten de
+forma explícita. CI proporciona MongoDB 8 mediante un contenedor de servicio.
+
+### Valoraciones únicas y datos anteriores
+
+Cada usuario tiene una valoración por título. Guardarla utiliza un `upsert`
+respaldado por un índice único de `(email, peliculaId)`; editar conserva su `id`.
+Catálogo y ficha cuentan la última nota de cada usuario. El Top aplica el mismo
+criterio dentro de los últimos siete días, por lo que su media de ordenación
+puede diferir de la media histórica de la ficha.
+
+Al conectar se normalizan los duplicados anteriores, antes de atender peticiones:
+se conserva como voto la valoración más reciente (desempate por `id` descendente)
+y los comentarios anteriores pasan a ser respuestas de ese voto. Conservan su
+texto, autor, fecha, puntuación histórica e identificador; se reasignan sus
+respuestas y las reacciones siguen apuntando a los mismos identificadores.
+La puntuación guardada en esas respuestas históricas no cuenta como voto.
+Después se instala el índice único, sin retirar otro índice único ya existente.
+
+Para desplegar esta migración hay que detener los escritores de la versión
+anterior. No es una transacción global: cada comentario y sus enlaces se guardan
+antes de retirar su voto duplicado. Si una operación falla, el arranque falla y
+el siguiente intento puede reanudarla sin duplicar los comentarios.
 
 ## Variables de entorno
 

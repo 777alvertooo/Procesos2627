@@ -22,38 +22,21 @@ function ValorarPelicula(cad, log) {
         cad.buscarPelicula(peliculaId, function (err, pelicula) {
             if (err) return callback(ErrorSistema.interno(err));
             if (!pelicula) return callback(new ErrorSistema(TipoError.NO_ENCONTRADO, "No existe esa película"));
-            cad.buscarValoracion(solicitante.email, peliculaId, function (err, existente) {
+            let valoracion = {
+                id: identificador("val"),
+                peliculaId: peliculaId,
+                email: solicitante.email,
+                nick: solicitante.nick || solicitante.email.split("@")[0],
+                puntuacion: puntuacion,
+                texto: texto,
+                fecha: new Date().toISOString()
+            };
+            cad.guardarValoracion(valoracion, function (err, resultado) {
                 if (err) return callback(ErrorSistema.interno(err));
-                let nick = solicitante.nick || solicitante.email.split("@")[0];
-                let fecha = new Date().toISOString();
-                if (existente) {
-                    return cad.actualizarValoracion(solicitante.email, peliculaId, {
-                        puntuacion: puntuacion,
-                        texto: texto,
-                        fecha: fecha,
-                        nick: nick
-                    }, function (err) {
-                        if (err) return callback(ErrorSistema.interno(err));
-                        if (log) log.info("Valoración actualizada de " + solicitante.email + " sobre " + peliculaId + ": " + puntuacion);
-                        callback({ ok: true, actualizada: true, quitadaDePendientes: false });
-                    });
-                }
-                let valoracion = {
-                    id: identificador("val"),
-                    peliculaId: peliculaId,
-                    email: solicitante.email,
-                    nick: nick,
-                    puntuacion: puntuacion,
-                    texto: texto,
-                    fecha: fecha
-                };
-                cad.insertarValoracion(valoracion, function (err) {
+                cad.quitarPendiente(solicitante.email, peliculaId, function (err, quitada) {
                     if (err) return callback(ErrorSistema.interno(err));
-                    cad.quitarPendiente(solicitante.email, peliculaId, function (err, quitada) {
-                        if (err) return callback(ErrorSistema.interno(err));
-                        if (log) log.info("Valoración de " + solicitante.email + " sobre " + peliculaId + ": " + puntuacion);
-                        callback({ ok: true, actualizada: false, quitadaDePendientes: !!quitada });
-                    });
+                    if (log) log.info("Valoración " + (resultado.actualizada ? "actualizada" : "creada") + " de " + solicitante.email + " sobre " + peliculaId + ": " + puntuacion);
+                    callback({ ok: true, actualizada: resultado.actualizada, quitadaDePendientes: !!quitada });
                 });
             });
         });
