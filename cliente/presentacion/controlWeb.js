@@ -420,7 +420,9 @@ function ControlWeb(rest) {
                     if (!texto || !String(texto).trim()) return mensajes.aviso("Escribe un comentario");
                     ficha.habilitarValoracion(false);
                     rest.valorarPelicula(id, puntuacion, texto, function (respuesta) {
-                        let textoExito = "Puntuación publicada.";
+                        let textoExito = respuesta && respuesta.actualizada
+                            ? "Puntuación actualizada."
+                            : "Puntuación publicada.";
                         if (respuesta && respuesta.quitadaDePendientes) textoExito = textoExito + " La hemos quitado de tu lista.";
                         mensajes.exito(textoExito);
                         cw.mostrarFicha(id, cw.origenFicha);

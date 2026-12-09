@@ -88,7 +88,7 @@ En el cliente, los componentes solo pintan HTML y avisan de los eventos; `contro
 | GET | `/obtenerPendientes` | Usuario autenticado | Lista de títulos pendientes de ver |
 | POST | `/anadirPendiente` | Usuario autenticado | Añade un título a pendientes (`peliculaId`); no admite uno ya comentado |
 | DELETE | `/quitarPendiente/:id` | Usuario autenticado | Quita un título de pendientes |
-| POST | `/valorarPelicula` | Usuario autenticado | Puntuación de 1 a 5 y comentario; se puede repetir |
+| POST | `/valorarPelicula` | Usuario autenticado | Crea una valoración o edita la existente del mismo usuario y título |
 | POST | `/responderComentario` | Usuario autenticado | Respuesta a un comentario; exige haber puntuado ese título |
 | POST | `/reaccionarComentario` | Usuario autenticado | Like o dislike; el mismo tipo otra vez lo retira. Exige haber puntuado |
 | POST | `/crearPelicula` | Administrador | Crea una película (cine o plataforma) o una serie |
@@ -126,12 +126,41 @@ La aplicación queda en `http://localhost:3000`.
 
 ```bash
 npm test
-npm run testW     # alias de npm test (ambos funcionan en Windows, Linux y macOS)
+npm run testW     # alias de npm test (Windows, Linux y macOS)
 ```
 
 La suite de migración de emails en Mongo (`migrarEmailMongoSpec`) se ejecuta solo si
-`RUN_MONGO_TESTS=1` y `MONGO_URI` apuntan a un Mongo accesible. En CI el workflow
-levanta un servicio `mongo:7` y activa esas variables.
+`RUN_MONGO_TESTS=1` y `MONGO_URI` apuntan a un Mongo accesible.
+
+La suite incluye regresiones de valoraciones en memoria. Para ejecutar también las
+pruebas con MongoDB real, arrancar una instancia local de pruebas y definir
+`MONGO_TEST_URI=mongodb://127.0.0.1:27017` antes del comando anterior. No se usa
+`MONGO_URI` en esas regresiones: solo aceptan localhost, crean bases `pr49_test_*`
+con un sufijo aleatorio y las eliminan al terminar. `npm run test:valoraciones`
+ejecuta solo estas regresiones. Sin `MONGO_TEST_URI`, los casos de MongoDB se
+omiten de forma explícita. En CI el workflow levanta `mongo:8` y activa
+`MONGO_TEST_URI`, `RUN_MONGO_TESTS` y `MONGO_URI`.
+
+### Valoraciones únicas y datos anteriores
+
+Cada usuario tiene una valoración por título. Guardarla utiliza un `upsert`
+respaldado por un índice único de `(email, peliculaId)`; editar conserva su `id`.
+Catálogo y ficha cuentan la última nota de cada usuario. El Top aplica el mismo
+criterio dentro de los últimos siete días, por lo que su media de ordenación
+puede diferir de la media histórica de la ficha.
+
+Al conectar se normalizan los duplicados anteriores, antes de atender peticiones:
+se conserva como voto la valoración más reciente (desempate por `id` descendente)
+y los comentarios anteriores pasan a ser respuestas de ese voto. Conservan su
+texto, autor, fecha, puntuación histórica e identificador; se reasignan sus
+respuestas y las reacciones siguen apuntando a los mismos identificadores.
+La puntuación guardada en esas respuestas históricas no cuenta como voto.
+Después se instala el índice único, sin retirar otro índice único ya existente.
+
+Para desplegar esta migración hay que detener los escritores de la versión
+anterior. No es una transacción global: cada comentario y sus enlaces se guardan
+antes de retirar su voto duplicado. Si una operación falla, el arranque falla y
+el siguiente intento puede reanudarla sin duplicar los comentarios.
 
 ## Variables de entorno
 
@@ -143,6 +172,7 @@ levanta un servicio `mongo:7` y activa esas variables.
 | `MONGO_URI` | Cadena de conexión de MongoDB |
 | `MONGO_DB` | Nombre de la base de datos |
 | `RUN_MONGO_TESTS` | Si vale `1` y hay `MONGO_URI`, ejecuta las pruebas de integración con Mongo |
+| `MONGO_TEST_URI` | URI local para las regresiones de valoraciones (`tests/valoraciones.test.js`) |
 | `ADMIN_EMAIL` | Email (o lista separada por comas) con rol de administrador |
 | `LOG_FICHERO` | Ruta opcional del fichero de log (por defecto `logs/actividad.log`) |
 | `URL_BASE` | URL pública sin barra final (local o Cloud Run); se usa en el email y en el callback de Google |

@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       mongo:
-        image: mongo:7
+        image: mongo:8.0
         ports:
           - 27017:27017
         options: >-
@@ -28,5 +28,6 @@ jobs:
       - name: Ejecutar pruebas
         run: npm test
         env:
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017
           RUN_MONGO_TESTS: "1"
           MONGO_URI: mongodb://127.0.0.1:27017

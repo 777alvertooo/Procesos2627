@@ -31,12 +31,12 @@ function ValorarPelicula(cad, log) {
                 texto: texto,
                 fecha: new Date().toISOString()
             };
-            cad.insertarValoracion(valoracion, function (err) {
+            cad.guardarValoracion(valoracion, function (err, resultado) {
                 if (err) return callback(ErrorSistema.interno(err));
                 cad.quitarPendiente(solicitante.email, peliculaId, function (err, quitada) {
                     if (err) return callback(ErrorSistema.interno(err));
-                    if (log) log.info("Valoración de " + solicitante.email + " sobre " + peliculaId + ": " + puntuacion);
-                    callback({ ok: true, quitadaDePendientes: !!quitada });
+                    if (log) log.info("Valoración " + (resultado.actualizada ? "actualizada" : "creada") + " de " + solicitante.email + " sobre " + peliculaId + ": " + puntuacion);
+                    callback({ ok: true, actualizada: resultado.actualizada, quitadaDePendientes: !!quitada });
                 });
             });
         });

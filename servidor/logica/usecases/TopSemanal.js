@@ -1,6 +1,7 @@
 const { ErrorSistema } = require("../errores/ErrorSistema.js");
 const { exigirSesion } = require("../autorizacion/exigirSesion.js");
 const { PeliculaMapper } = require("../mappers/PeliculaMapper.js");
+const { ultimasPorUsuario } = require("../servicios/Valoraciones.js");
 
 const SEMANA_MS = 7 * 24 * 60 * 60 * 1000;
 const TOP = 5;
@@ -29,12 +30,12 @@ function TopSemanal(cad, opciones) {
 
 function mediasDe(valoraciones) {
     let acumulado = {};
-    (valoraciones || []).forEach(function (valoracion) {
+    ultimasPorUsuario(valoraciones).forEach(function (valoracion) {
         let puntos = Number(valoracion.puntuacion);
         if (!valoracion.peliculaId || !puntos) return;
         if (!acumulado[valoracion.peliculaId]) acumulado[valoracion.peliculaId] = { suma: 0, cuenta: 0 };
-        acumulado[valoracion.peliculaId].suma = acumulado[valoracion.peliculaId].suma + puntos;
-        acumulado[valoracion.peliculaId].cuenta = acumulado[valoracion.peliculaId].cuenta + 1;
+        acumulado[valoracion.peliculaId].suma += puntos;
+        acumulado[valoracion.peliculaId].cuenta += 1;
     });
     let medias = {};
     Object.keys(acumulado).forEach(function (id) {

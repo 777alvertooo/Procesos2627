@@ -2,6 +2,7 @@ const { ErrorSistema } = require("../errores/ErrorSistema.js");
 const { TipoError } = require("../enums/TipoError.js");
 const { exigirSesion } = require("../autorizacion/exigirSesion.js");
 const { PeliculaMapper } = require("../mappers/PeliculaMapper.js");
+const { ultimasPorUsuario } = require("../servicios/Valoraciones.js");
 
 function ObtenerPelicula(cad) {
     this.ejecutar = function (solicitante, id, callback) {
@@ -23,6 +24,11 @@ function ObtenerPelicula(cad) {
                             pelicula: PeliculaMapper.aPublica(pelicula),
                             enLista: enLista,
                             yaValorada: !!propia,
+                            miValoracion: propia ? {
+                                id: propia.id,
+                                puntuacion: propia.puntuacion,
+                                texto: propia.texto
+                            } : null,
                             media: datos.media,
                             numeroComentarios: datos.comentarios.length,
                             comentarios: datos.comentarios
@@ -37,13 +43,14 @@ function ObtenerPelicula(cad) {
 function montarComentarios(cad, email, peliculaId, callback) {
     cad.listarValoraciones(peliculaId, function (err, valoraciones) {
         if (err) return callback(err);
-        let idsValoracion = valoraciones.map(function (valoracion) { return valoracion.id; });
+        let unicas = ultimasPorUsuario(valoraciones);
+        let idsValoracion = unicas.map(function (valoracion) { return valoracion.id; });
         cad.listarRespuestas(idsValoracion, function (err, respuestas) {
             if (err) return callback(err);
             let ids = idsValoracion.concat(respuestas.map(function (respuesta) { return respuesta.id; }));
             cad.listarReacciones(ids, function (err, reacciones) {
                 if (err) return callback(err);
-                let comentarios = valoraciones.map(function (valoracion) {
+                let comentarios = unicas.map(function (valoracion) {
                     let propias = respuestas.filter(function (respuesta) {
                         return respuesta.valoracionId === valoracion.id;
                     });
@@ -90,10 +97,11 @@ function contar(reacciones, comentarioId, email) {
 }
 
 function mediaDe(valoraciones) {
-    if (!valoraciones.length) return null;
+    let unicas = ultimasPorUsuario(valoraciones);
+    if (!unicas.length) return null;
     let suma = 0;
-    valoraciones.forEach(function (valoracion) { suma = suma + valoracion.puntuacion; });
-    return Math.round((suma / valoraciones.length) * 10) / 10;
+    unicas.forEach(function (valoracion) { suma = suma + valoracion.puntuacion; });
+    return Math.round((suma / unicas.length) * 10) / 10;
 }
 
 module.exports.ObtenerPelicula = ObtenerPelicula;

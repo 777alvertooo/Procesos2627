@@ -5,8 +5,9 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "test": "npx jasmine-node servidor",
-    "testW": "npm test"
+    "test": "npx jasmine-node servidor && node --test tests/valoraciones.test.js",
+    "testW": "npm test",
+    "test:valoraciones": "node --test tests/valoraciones.test.js"
   },
   "engines": {
     "node": ">=20"

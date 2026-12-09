@@ -3,6 +3,7 @@ const { CATALOGO_PELICULAS } = require("./catalogoPeliculas.js");
 const { CATALOGO_SERIES } = require("./catalogoSeries.js");
 const { CATALOGO_PELICULAS_EXTRA, CATALOGO_SERIES_EXTRA } = require("./catalogoAmpliacion.js");
 const { generosDe } = require("./generosCatalogo.js");
+const { normalizarValoracionesMongo } = require("./normalizarValoraciones.js");
 
 function CAD() {
     this.cliente = undefined;
@@ -34,10 +35,31 @@ function CAD() {
             .then(function () { return cad.peliculas.createIndex({ id: 1 }, { unique: true }); })
             .then(function () { return cad.pendientes.createIndex({ email: 1, peliculaId: 1 }, { unique: true }); })
             .then(function () { return cad.valoraciones.createIndex({ id: 1 }, { unique: true }); })
-            .then(function () {
-                return cad.valoraciones.dropIndex("email_1_peliculaId_1").catch(function () {});
+            .then(function () { return normalizarValoracionesMongo(cad); })
+            .then(function () { return cad.valoraciones.indexes(); })
+            .then(function (indices) {
+                if (indices.some(function (indice) {
+                    return indice.unique && !indice.partialFilterExpression && !indice.sparse &&
+                        Object.keys(indice.key).length === 2 && indice.key.email === 1 && indice.key.peliculaId === 1;
+                })) return;
+                // Si queda el índice no único de #49 (mismas claves), Mongo
+                // rechaza crear otro con unique. Hay que dropearlo antes.
+                let cadena = Promise.resolve();
+                indices.forEach(function (indice) {
+                    if (indice.name === "_id_") return;
+                    if (Object.keys(indice.key).length === 2 && indice.key.email === 1 && indice.key.peliculaId === 1) {
+                        cadena = cadena.then(function () {
+                            return cad.valoraciones.dropIndex(indice.name).catch(function () {});
+                        });
+                    }
+                });
+                return cadena.then(function () {
+                    return cad.valoraciones.createIndex(
+                        { email: 1, peliculaId: 1 },
+                        { unique: true, name: "valoracion_usuario_pelicula_unica" }
+                    );
+                });
             })
-            .then(function () { return cad.valoraciones.createIndex({ email: 1, peliculaId: 1 }); })
             .then(function () { return cad.sesionesMatch.createIndex({ codigo: 1 }, { unique: true }); })
             .then(function () { return cad.historialMatch.createIndex({ id: 1 }, { unique: true }); })
             .then(function () { return cad.historialMatch.createIndex({ anfitrionEmail: 1, fecha: -1 }); })
@@ -148,8 +170,9 @@ function CAD() {
     };
 
     this.buscarValoracion = function (email, peliculaId, callback) {
-        this.valoraciones.findOne({ email: email, peliculaId: peliculaId }, { projection: { _id: 0 } })
-            .then(function (valoracion) { callback(undefined, valoracion || undefined); })
+        this.valoraciones.find({ email: email, peliculaId: peliculaId }, { projection: { _id: 0 } })
+            .sort({ fecha: -1, id: -1 }).limit(1).toArray()
+            .then(function (lista) { callback(undefined, lista[0] || undefined); })
             .catch(callback);
     };
 
@@ -165,6 +188,27 @@ function CAD() {
             .catch(callback);
     };
 
+    this.guardarValoracion = function (valoracion, callback) {
+        let coleccion = this.valoraciones;
+        let filtro = { email: valoracion.email, peliculaId: valoracion.peliculaId };
+        let cambios = { puntuacion: valoracion.puntuacion, texto: valoracion.texto, fecha: valoracion.fecha, nick: valoracion.nick };
+        coleccion.updateOne(filtro, {
+            $set: cambios,
+            $setOnInsert: { id: valoracion.id, email: valoracion.email, peliculaId: valoracion.peliculaId }
+        }, { upsert: true })
+            .catch(function (err) {
+                if (err.code !== 11000 || !err.keyPattern || !err.keyPattern.email || !err.keyPattern.peliculaId) throw err;
+                // Otro escritor pudo crear la valoración entre la búsqueda y el
+                // upsert del motor. El índice impide duplicarla; se edita esa fila.
+                return coleccion.updateOne(filtro, { $set: cambios }).then(function (res) {
+                    if (!res.matchedCount) throw err;
+                    return res;
+                });
+            })
+            .then(function (res) { callback(undefined, { actualizada: !res.upsertedCount }); })
+            .catch(callback);
+    };
+
     this.listarValoraciones = function (peliculaId, callback) {
         this.valoraciones.find({ peliculaId: peliculaId }, { projection: { _id: 0 } }).toArray()
             .then(function (lista) { callback(undefined, lista); })
@@ -173,6 +217,9 @@ function CAD() {
 
     this.mediasValoracion = function (callback) {
         this.valoraciones.aggregate([
+            { $sort: { fecha: -1, id: -1 } },
+            { $group: { _id: { usuario: { $cond: ["$email", "$email", "$id"] }, peliculaId: "$peliculaId" }, valoracion: { $first: "$$ROOT" } } },
+            { $replaceRoot: { newRoot: "$valoracion" } },
             { $group: { _id: "$peliculaId", suma: { $sum: "$puntuacion" }, cuenta: { $sum: 1 } } }
         ]).toArray()
             .then(function (lista) {
@@ -184,7 +231,7 @@ function CAD() {
     };
 
     this.listarValoracionesDesde = function (desdeIso, callback) {
-        this.valoraciones.find({ fecha: { $gte: desdeIso } }, { projection: { _id: 0, peliculaId: 1, puntuacion: 1, fecha: 1 } }).toArray()
+        this.valoraciones.find({ fecha: { $gte: desdeIso } }, { projection: { _id: 0, peliculaId: 1, puntuacion: 1, fecha: 1, email: 1 } }).toArray()
             .then(function (lista) { callback(undefined, lista); })
             .catch(callback);
     };
