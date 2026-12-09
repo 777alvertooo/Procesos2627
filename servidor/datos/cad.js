@@ -307,18 +307,27 @@ function migrarEmailRelacionadoMongo(cad, emailAnterior, emailNuevo) {
 }
 
 function migrarSesionesMatchEmail(cad, emailAnterior, emailNuevo) {
-    let filtroClave = {};
-    filtroClave["elecciones." + emailAnterior] = { $exists: true };
-    let filtroReinicio = {};
-    filtroReinicio["reinicios." + emailAnterior] = { $exists: true };
-    return cad.sesionesMatch.find({
-        $or: [
-            { anfitrionEmail: emailAnterior },
-            { invitadoEmail: emailAnterior },
-            filtroClave,
-            filtroReinicio
-        ]
-    }).toArray().then(function (sesiones) {
+    // No usar "elecciones." + email: Mongo interpreta los puntos del email
+    // como ruta anidada (pepe@test.com → elecciones.pepe@test.com).
+    return cad.sesionesMatch.aggregate([
+        {
+            $addFields: {
+                _eleccionesArr: { $objectToArray: { $ifNull: ["$elecciones", {}] } },
+                _reiniciosArr: { $objectToArray: { $ifNull: ["$reinicios", {}] } }
+            }
+        },
+        {
+            $match: {
+                $or: [
+                    { anfitrionEmail: emailAnterior },
+                    { invitadoEmail: emailAnterior },
+                    { "_eleccionesArr.k": emailAnterior },
+                    { "_reiniciosArr.k": emailAnterior }
+                ]
+            }
+        },
+        { $project: { _eleccionesArr: 0, _reiniciosArr: 0 } }
+    ]).toArray().then(function (sesiones) {
         return Promise.all((sesiones || []).map(function (sesion) {
             if (sesion.anfitrionEmail === emailAnterior) sesion.anfitrionEmail = emailNuevo;
             if (sesion.invitadoEmail === emailAnterior) sesion.invitadoEmail = emailNuevo;
