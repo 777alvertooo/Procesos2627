@@ -78,6 +78,10 @@ function ClienteRest() {
         this.peticion("PUT", "/actualizarPerfil", datos, exito, fallo);
     };
 
+    this.obtenerResumen = function (exito, fallo) {
+        this.peticion("GET", "/obtenerResumen", undefined, exito, fallo);
+    };
+
     this.actualizarUsuario = function (email, datos, exito, fallo) {
         this.peticion("PUT", "/actualizarUsuario/" + encodeURIComponent(email), datos, exito, fallo);
     };
