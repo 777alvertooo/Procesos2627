@@ -129,13 +129,17 @@ npm test
 npm run testW     # alias de npm test (Windows, Linux y macOS)
 ```
 
+La suite de migración de emails en Mongo (`migrarEmailMongoSpec`) se ejecuta solo si
+`RUN_MONGO_TESTS=1` y `MONGO_URI` apuntan a un Mongo accesible.
+
 La suite incluye regresiones de valoraciones en memoria. Para ejecutar también las
 pruebas con MongoDB real, arrancar una instancia local de pruebas y definir
 `MONGO_TEST_URI=mongodb://127.0.0.1:27017` antes del comando anterior. No se usa
-`MONGO_URI`: las pruebas solo aceptan localhost, crean bases `pr49_test_*` con un
-sufijo aleatorio y las eliminan al terminar. `npm run test:valoraciones` ejecuta
-solo estas regresiones. Sin `MONGO_TEST_URI`, los casos de MongoDB se omiten de
-forma explícita. CI proporciona MongoDB 8 mediante un contenedor de servicio.
+`MONGO_URI` en esas regresiones: solo aceptan localhost, crean bases `pr49_test_*`
+con un sufijo aleatorio y las eliminan al terminar. `npm run test:valoraciones`
+ejecuta solo estas regresiones. Sin `MONGO_TEST_URI`, los casos de MongoDB se
+omiten de forma explícita. En CI el workflow levanta `mongo:8` y activa
+`MONGO_TEST_URI`, `RUN_MONGO_TESTS` y `MONGO_URI`.
 
 ### Valoraciones únicas y datos anteriores
 
@@ -167,6 +171,8 @@ el siguiente intento puede reanudarla sin duplicar los comentarios.
 | `SESSION_SECRET` | Secreto para firmar la cookie de sesión (si falta se genera uno aleatorio al arrancar) |
 | `MONGO_URI` | Cadena de conexión de MongoDB |
 | `MONGO_DB` | Nombre de la base de datos |
+| `RUN_MONGO_TESTS` | Si vale `1` y hay `MONGO_URI`, ejecuta las pruebas de integración con Mongo |
+| `MONGO_TEST_URI` | URI local para las regresiones de valoraciones (`tests/valoraciones.test.js`) |
 | `ADMIN_EMAIL` | Email (o lista separada por comas) con rol de administrador |
 | `LOG_FICHERO` | Ruta opcional del fichero de log (por defecto `logs/actividad.log`) |
 | `URL_BASE` | URL pública sin barra final (local o Cloud Run); se usa en el email y en el callback de Google |
