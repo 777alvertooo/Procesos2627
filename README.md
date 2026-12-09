@@ -125,9 +125,13 @@ La aplicación queda en `http://localhost:3000`.
 ## Pruebas
 
 ```bash
-npm test          # Linux, macOS y CI
-npm run testW     # Windows (PowerShell / cmd)
+npm test
+npm run testW     # alias de npm test (ambos funcionan en Windows, Linux y macOS)
 ```
+
+La suite de migración de emails en Mongo (`migrarEmailMongoSpec`) se ejecuta solo si
+`RUN_MONGO_TESTS=1` y `MONGO_URI` apuntan a un Mongo accesible. En CI el workflow
+levanta un servicio `mongo:7` y activa esas variables.
 
 ## Variables de entorno
 
@@ -138,6 +142,7 @@ npm run testW     # Windows (PowerShell / cmd)
 | `SESSION_SECRET` | Secreto para firmar la cookie de sesión (si falta se genera uno aleatorio al arrancar) |
 | `MONGO_URI` | Cadena de conexión de MongoDB |
 | `MONGO_DB` | Nombre de la base de datos |
+| `RUN_MONGO_TESTS` | Si vale `1` y hay `MONGO_URI`, ejecuta las pruebas de integración con Mongo |
 | `ADMIN_EMAIL` | Email (o lista separada por comas) con rol de administrador |
 | `LOG_FICHERO` | Ruta opcional del fichero de log (por defecto `logs/actividad.log`) |
 | `URL_BASE` | URL pública sin barra final (local o Cloud Run); se usa en el email y en el callback de Google |
