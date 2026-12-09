@@ -42,7 +42,23 @@ function CAD() {
                     return indice.unique && !indice.partialFilterExpression && !indice.sparse &&
                         Object.keys(indice.key).length === 2 && indice.key.email === 1 && indice.key.peliculaId === 1;
                 })) return;
-                return cad.valoraciones.createIndex({ email: 1, peliculaId: 1 }, { unique: true, name: "valoracion_usuario_pelicula_unica" });
+                // Si queda el índice no único de #49 (mismas claves), Mongo
+                // rechaza crear otro con unique. Hay que dropearlo antes.
+                let cadena = Promise.resolve();
+                indices.forEach(function (indice) {
+                    if (indice.name === "_id_") return;
+                    if (Object.keys(indice.key).length === 2 && indice.key.email === 1 && indice.key.peliculaId === 1) {
+                        cadena = cadena.then(function () {
+                            return cad.valoraciones.dropIndex(indice.name).catch(function () {});
+                        });
+                    }
+                });
+                return cadena.then(function () {
+                    return cad.valoraciones.createIndex(
+                        { email: 1, peliculaId: 1 },
+                        { unique: true, name: "valoracion_usuario_pelicula_unica" }
+                    );
+                });
             })
             .then(function () { return cad.sesionesMatch.createIndex({ codigo: 1 }, { unique: true }); })
             .then(function () { return cad.historialMatch.createIndex({ id: 1 }, { unique: true }); })

@@ -125,8 +125,8 @@ La aplicación queda en `http://localhost:3000`.
 ## Pruebas
 
 ```bash
-npm test          # Linux, macOS y CI
-npm run testW     # Windows (PowerShell / cmd)
+npm test
+npm run testW     # alias de npm test (Windows, Linux y macOS)
 ```
 
 La suite incluye regresiones de valoraciones en memoria. Para ejecutar también las

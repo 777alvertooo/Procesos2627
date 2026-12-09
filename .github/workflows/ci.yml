@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, fix/valoracion-unica-atomica]
+    branches: [main]
 
 jobs:
   pruebas:
@@ -12,7 +12,12 @@ jobs:
       mongo:
         image: mongo:8.0
         ports:
-          - 27017/tcp
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })' --quiet"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,6 +25,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
+      - name: Ejecutar pruebas
+        run: npm test
         env:
-          MONGO_TEST_URI: mongodb://127.0.0.1:${{ job.services.mongo.ports[27017] }}
+          MONGO_TEST_URI: mongodb://127.0.0.1:27017
+          RUN_MONGO_TESTS: "1"
+          MONGO_URI: mongodb://127.0.0.1:27017
