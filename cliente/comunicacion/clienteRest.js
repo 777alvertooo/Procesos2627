@@ -127,6 +127,30 @@ function ClienteRest() {
         this.peticion("DELETE", "/quitarPendiente/" + encodeURIComponent(id), undefined, exito, fallo);
     };
 
+    this.obtenerListas = function (exito, fallo) {
+        this.peticion("GET", "/obtenerListas", undefined, exito, fallo);
+    };
+
+    this.crearLista = function (nombre, exito, fallo) {
+        this.peticion("POST", "/crearLista", { nombre: nombre }, exito, fallo);
+    };
+
+    this.obtenerLista = function (id, exito, fallo) {
+        this.peticion("GET", "/obtenerLista/" + encodeURIComponent(id), undefined, exito, fallo);
+    };
+
+    this.eliminarLista = function (id, exito, fallo) {
+        this.peticion("DELETE", "/eliminarLista/" + encodeURIComponent(id), undefined, exito, fallo);
+    };
+
+    this.anadirALista = function (listaId, peliculaId, exito, fallo) {
+        this.peticion("POST", "/anadirALista", { listaId: listaId, peliculaId: peliculaId }, exito, fallo);
+    };
+
+    this.quitarDeLista = function (listaId, peliculaId, exito, fallo) {
+        this.peticion("DELETE", "/quitarDeLista/" + encodeURIComponent(listaId) + "/" + encodeURIComponent(peliculaId), undefined, exito, fallo);
+    };
+
     this.valorarPelicula = function (id, puntuacion, texto, exito, fallo) {
         this.peticion("POST", "/valorarPelicula", { peliculaId: id, puntuacion: puntuacion, texto: texto }, exito, fallo);
     };

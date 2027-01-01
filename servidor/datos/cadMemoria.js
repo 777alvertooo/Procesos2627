@@ -19,6 +19,7 @@ function CADMemoria() {
         return copia;
     });
     this.pendientes = [];
+    this.listas = [];
     this.valoraciones = [];
     this.respuestas = [];
     this.reacciones = [];
@@ -123,6 +124,9 @@ function CADMemoria() {
         let idsComentario = idsValoracion.concat(idsRespuesta);
         this.peliculas = this.peliculas.filter(function (pelicula) { return pelicula.id !== id; });
         this.pendientes = this.pendientes.filter(function (marca) { return marca.peliculaId !== id; });
+        this.listas.forEach(function (lista) {
+            lista.peliculaIds = (lista.peliculaIds || []).filter(function (peliculaId) { return peliculaId !== id; });
+        });
         this.valoraciones = this.valoraciones.filter(function (valoracion) { return valoracion.peliculaId !== id; });
         this.respuestas = this.respuestas.filter(function (respuesta) {
             return idsValoracion.indexOf(respuesta.valoracionId) === -1;
@@ -153,6 +157,40 @@ function CADMemoria() {
             return !(marca.email === email && marca.peliculaId === peliculaId);
         });
         callback(undefined, antes !== this.pendientes.length);
+    };
+
+    this.listarListas = function (email, callback) {
+        let lista = this.listas.filter(function (item) { return item.email === email; })
+            .map(copiarLista);
+        lista.sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), "es"); });
+        callback(undefined, lista);
+    };
+
+    this.buscarLista = function (id, callback) {
+        callback(undefined, copiarLista(this.listas.find(function (lista) { return lista.id === id; })));
+    };
+
+    this.insertarLista = function (lista, callback) {
+        if (this.listas.some(function (existente) { return existente.id === lista.id; })) {
+            return callback(new Error("Lista duplicada"));
+        }
+        this.listas.push(copiarLista(lista));
+        callback();
+    };
+
+    this.actualizarLista = function (lista, callback) {
+        let indice = -1;
+        this.listas.forEach(function (existente, posicion) {
+            if (existente.id === lista.id) indice = posicion;
+        });
+        if (indice < 0) return callback(new Error("Lista ausente"));
+        this.listas[indice] = copiarLista(lista);
+        callback();
+    };
+
+    this.eliminarLista = function (id, callback) {
+        this.listas = this.listas.filter(function (lista) { return lista.id !== id; });
+        callback();
     };
 
     this.buscarValoracion = function (email, peliculaId, callback) {
@@ -315,6 +353,13 @@ function copiar(dato) {
     return dato ? Object.assign({}, dato) : undefined;
 }
 
+function copiarLista(lista) {
+    if (!lista) return undefined;
+    let copia = Object.assign({}, lista);
+    copia.peliculaIds = (lista.peliculaIds || []).slice();
+    return copia;
+}
+
 function clonarSesion(sesion) {
     return JSON.parse(JSON.stringify(sesion));
 }
@@ -322,6 +367,9 @@ function clonarSesion(sesion) {
 function migrarEmailRelacionado(cad, emailAnterior, emailNuevo) {
     cad.pendientes.forEach(function (marca) {
         if (marca.email === emailAnterior) marca.email = emailNuevo;
+    });
+    (cad.listas || []).forEach(function (lista) {
+        if (lista.email === emailAnterior) lista.email = emailNuevo;
     });
     cad.valoraciones.forEach(function (valoracion) {
         if (valoracion.email === emailAnterior) valoracion.email = emailNuevo;

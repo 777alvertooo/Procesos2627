@@ -66,6 +66,12 @@ Tabla alineada con el [README](../README.md#endpoints). Quién puede: según có
 | GET | `/obtenerPendientes` | Sesión (cualquier rol) |
 | POST | `/anadirPendiente` | Sesión (cualquier rol) |
 | DELETE | `/quitarPendiente/:id` | Sesión (cualquier rol) |
+| GET | `/obtenerListas` | Sesión (cualquier rol) |
+| POST | `/crearLista` | Sesión (cualquier rol) |
+| GET | `/obtenerLista/:id` | Sesión (cualquier rol) |
+| DELETE | `/eliminarLista/:id` | Sesión (cualquier rol) |
+| POST | `/anadirALista` | Sesión (cualquier rol) |
+| DELETE | `/quitarDeLista/:listaId/:peliculaId` | Sesión (cualquier rol) |
 | POST | `/valorarPelicula` | Sesión (cualquier rol) |
 | POST | `/responderComentario` | Sesión (cualquier rol) y haber puntuado esa película |
 | POST | `/reaccionarComentario` | Sesión (cualquier rol) y haber puntuado esa película |

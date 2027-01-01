@@ -24,6 +24,12 @@ const { ObtenerPeliculaHandler } = require("./handlers/ObtenerPeliculaHandler.js
 const { ListarPendientesHandler } = require("./handlers/ListarPendientesHandler.js");
 const { AnadirPendienteHandler } = require("./handlers/AnadirPendienteHandler.js");
 const { QuitarPendienteHandler } = require("./handlers/QuitarPendienteHandler.js");
+const { ListarListasHandler } = require("./handlers/ListarListasHandler.js");
+const { CrearListaHandler } = require("./handlers/CrearListaHandler.js");
+const { ObtenerListaHandler } = require("./handlers/ObtenerListaHandler.js");
+const { EliminarListaHandler } = require("./handlers/EliminarListaHandler.js");
+const { AnadirAListaHandler } = require("./handlers/AnadirAListaHandler.js");
+const { QuitarDeListaHandler } = require("./handlers/QuitarDeListaHandler.js");
 const { ValorarPeliculaHandler } = require("./handlers/ValorarPeliculaHandler.js");
 const { ResponderComentarioHandler } = require("./handlers/ResponderComentarioHandler.js");
 const { ReaccionarComentarioHandler } = require("./handlers/ReaccionarComentarioHandler.js");
@@ -67,6 +73,12 @@ function Rutas(sistema, log, clienteGoogle) {
     this.router.get("/obtenerPendientes", haIniciado, new ListarPendientesHandler(sistema).manejar);
     this.router.post("/anadirPendiente", haIniciado, new AnadirPendienteHandler(sistema).manejar);
     this.router.delete("/quitarPendiente/:id", haIniciado, new QuitarPendienteHandler(sistema).manejar);
+    this.router.get("/obtenerListas", haIniciado, new ListarListasHandler(sistema).manejar);
+    this.router.post("/crearLista", haIniciado, new CrearListaHandler(sistema).manejar);
+    this.router.get("/obtenerLista/:id", haIniciado, new ObtenerListaHandler(sistema).manejar);
+    this.router.delete("/eliminarLista/:id", haIniciado, new EliminarListaHandler(sistema).manejar);
+    this.router.post("/anadirALista", haIniciado, new AnadirAListaHandler(sistema).manejar);
+    this.router.delete("/quitarDeLista/:listaId/:peliculaId", haIniciado, new QuitarDeListaHandler(sistema).manejar);
     this.router.post("/valorarPelicula", haIniciado, new ValorarPeliculaHandler(sistema).manejar);
     this.router.post("/responderComentario", haIniciado, new ResponderComentarioHandler(sistema).manejar);
     this.router.post("/reaccionarComentario", haIniciado, new ReaccionarComentarioHandler(sistema).manejar);
