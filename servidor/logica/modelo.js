@@ -26,6 +26,7 @@ const { SesionMatch } = require("./usecases/SesionMatch.js");
 const { ListarHistorialMatch } = require("./usecases/ListarHistorialMatch.js");
 const { ObtenerResumenUsuario } = require("./usecases/ObtenerResumenUsuario.js");
 const { TopSemanal } = require("./usecases/TopSemanal.js");
+const { RecomendarTitulos } = require("./usecases/RecomendarTitulos.js");
 const { ServicioHash } = require("./servicios/ServicioHash.js");
 const { ServicioToken } = require("./servicios/ServicioToken.js");
 const { ServicioCorreoSilencio } = require("./servicios/ServicioCorreo.js");
@@ -80,6 +81,7 @@ function Sistema(opciones) {
     let listarHistorialMatch = new ListarHistorialMatch(cad);
     let obtenerResumenUsuario = new ObtenerResumenUsuario(cad);
     let topSemanal = new TopSemanal(cad, { ahora: opciones.ahora });
+    let recomendarTitulos = new RecomendarTitulos(cad);
 
     this.registrarUsuario = function (datos, callback) {
         registrarUsuario.ejecutar(datos, callback);
@@ -139,6 +141,10 @@ function Sistema(opciones) {
 
     this.topSemanal = function (solicitante, callback) {
         topSemanal.ejecutar(solicitante, callback);
+    };
+
+    this.recomendarTitulos = function (solicitante, callback) {
+        recomendarTitulos.ejecutar(solicitante, callback);
     };
 
     this.obtenerPelicula = function (solicitante, id, callback) {

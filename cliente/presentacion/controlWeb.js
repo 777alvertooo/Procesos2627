@@ -506,8 +506,18 @@ function ControlWeb(rest) {
         vistaAncha(true);
         this.pintarNav("inicio");
         rest.obtenerTopSemanal(function (datos) {
-            pantallaInicio.mostrar(datos, function (id) {
-                cw.mostrarFicha(id, "inicio");
+            rest.obtenerRecomendaciones(function (recs) {
+                datos.recomendaciones = recs.titulos || [];
+                datos.recomendacionesPersonalizadas = !!recs.personalizado;
+                pantallaInicio.mostrar(datos, function (id) {
+                    cw.mostrarFicha(id, "inicio");
+                });
+            }, function () {
+                datos.recomendaciones = [];
+                datos.recomendacionesPersonalizadas = false;
+                pantallaInicio.mostrar(datos, function (id) {
+                    cw.mostrarFicha(id, "inicio");
+                });
             });
         }, function (mensaje, codigo) {
             cw.tratarError(mensaje, codigo);

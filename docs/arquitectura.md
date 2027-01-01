@@ -60,6 +60,8 @@ Tabla alineada con el [README](../README.md#endpoints). Quién puede: según có
 | PUT | `/actualizarUsuario/:email` | Sesión + administrador |
 | POST | `/api/prueba/bloqueo` | Público (endpoint de prueba técnica) |
 | GET | `/obtenerPeliculas` | Sesión (cualquier rol) |
+| GET | `/obtenerTopSemanal` | Sesión (cualquier rol) |
+| GET | `/obtenerRecomendaciones` | Sesión (cualquier rol) |
 | GET | `/obtenerPelicula/:id` | Sesión (cualquier rol). Comentarios y media visibles; puntuar sigue disponible |
 | GET | `/obtenerPendientes` | Sesión (cualquier rol) |
 | POST | `/anadirPendiente` | Sesión (cualquier rol) |

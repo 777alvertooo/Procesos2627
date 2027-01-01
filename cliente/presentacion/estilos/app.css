@@ -691,6 +691,18 @@ body.sin-sesion #au {
     margin-top: 10px;
 }
 
+.texto-recomendaciones {
+    color: #c8c8c8;
+    margin: -6px 0 14px;
+}
+
+.titulo-recomendado {
+    display: block;
+    margin-top: 10px;
+    font-weight: 700;
+    text-align: center;
+}
+
 .pestanas-catalogo {
     display: flex;
     gap: 18px;
