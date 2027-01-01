@@ -10,6 +10,7 @@ function CAD() {
     this.usuarios = undefined;
     this.peliculas = undefined;
     this.pendientes = undefined;
+    this.listas = undefined;
     this.valoraciones = undefined;
     this.respuestas = undefined;
     this.reacciones = undefined;
@@ -25,6 +26,7 @@ function CAD() {
                 cad.usuarios = db.collection("usuarios");
                 cad.peliculas = db.collection("peliculas");
                 cad.pendientes = db.collection("pendientes");
+                cad.listas = db.collection("listas");
                 cad.valoraciones = db.collection("valoraciones");
                 cad.respuestas = db.collection("respuestas");
                 cad.reacciones = db.collection("reacciones");
@@ -34,6 +36,8 @@ function CAD() {
             })
             .then(function () { return cad.peliculas.createIndex({ id: 1 }, { unique: true }); })
             .then(function () { return cad.pendientes.createIndex({ email: 1, peliculaId: 1 }, { unique: true }); })
+            .then(function () { return cad.listas.createIndex({ id: 1 }, { unique: true }); })
+            .then(function () { return cad.listas.createIndex({ email: 1 }); })
             .then(function () { return cad.valoraciones.createIndex({ id: 1 }, { unique: true }); })
             .then(function () { return normalizarValoracionesMongo(cad); })
             .then(function () { return cad.valoraciones.indexes(); })
@@ -143,6 +147,7 @@ function CAD() {
                     .then(function () { return cad.respuestas.deleteMany({ valoracionId: { $in: idsValoracion } }); })
                     .then(function () { return cad.valoraciones.deleteMany({ peliculaId: id }); })
                     .then(function () { return cad.pendientes.deleteMany({ peliculaId: id }); })
+                    .then(function () { return cad.listas.updateMany({}, { $pull: { peliculaIds: id } }); })
                     .then(function () { return cad.peliculas.deleteOne({ id: id }); });
             })
             .then(function () { callback(); })
@@ -166,6 +171,40 @@ function CAD() {
     this.quitarPendiente = function (email, peliculaId, callback) {
         this.pendientes.deleteOne({ email: email, peliculaId: peliculaId })
             .then(function (resultado) { callback(undefined, resultado.deletedCount > 0); })
+            .catch(callback);
+    };
+
+    this.listarListas = function (email, callback) {
+        this.listas.find({ email: email }, { projection: { _id: 0 } }).sort({ nombre: 1 }).toArray()
+            .then(function (lista) { callback(undefined, lista); })
+            .catch(callback);
+    };
+
+    this.buscarLista = function (id, callback) {
+        this.listas.findOne({ id: id }, { projection: { _id: 0 } })
+            .then(function (lista) { callback(undefined, lista || undefined); })
+            .catch(callback);
+    };
+
+    this.insertarLista = function (lista, callback) {
+        this.listas.insertOne(limpiar(lista))
+            .then(function () { callback(); })
+            .catch(callback);
+    };
+
+    this.actualizarLista = function (lista, callback) {
+        this.listas.updateOne(
+            { id: lista.id },
+            { $set: { nombre: lista.nombre, peliculaIds: lista.peliculaIds || [] } }
+        ).then(function (resultado) {
+            if (!resultado.matchedCount) return callback(new Error("Lista ausente"));
+            callback();
+        }).catch(callback);
+    };
+
+    this.eliminarLista = function (id, callback) {
+        this.listas.deleteOne({ id: id })
+            .then(function () { callback(); })
             .catch(callback);
     };
 
@@ -352,6 +391,9 @@ function migrarEmailConCompensacion(cad, anterior, usuario) {
 function migrarEmailRelacionadoMongo(cad, emailAnterior, emailNuevo) {
     return Promise.all([
         cad.pendientes.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
+        cad.listas
+            ? cad.listas.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } })
+            : Promise.resolve(),
         cad.valoraciones.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
         cad.respuestas.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),
         cad.reacciones.updateMany({ email: emailAnterior }, { $set: { email: emailNuevo } }),

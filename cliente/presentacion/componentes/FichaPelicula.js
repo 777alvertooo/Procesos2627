@@ -30,6 +30,7 @@ function FichaPelicula(selector) {
             cadena = cadena + '<button type="button" id="btnBorrarPelicula" class="btn btn-outline-oliva btn-sm">Borrar</button>';
         }
         cadena = cadena + "</div>";
+        cadena = cadena + bloqueListas(datos.listas || [], pelicula.id);
         if (embed) {
             cadena = cadena + '<div class="trailer"><iframe src="' + Html.escapar(embed) + '" title="Tráiler de ' + Html.escapar(pelicula.titulo) + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>';
         }
@@ -44,6 +45,12 @@ function FichaPelicula(selector) {
                 acciones.alAlternarLista(pelicula.id, datos.enLista);
             });
         }
+        $("#btnAnadirALista").on("click", function () {
+            acciones.alAnadirALista($("#selectorListaFicha").val(), pelicula.id);
+        });
+        $(".btn-quitar-de-lista").on("click", function () {
+            acciones.alQuitarDeLista($(this).attr("data-id"), pelicula.id);
+        });
         if (acciones.esAdmin) {
             $("#btnEditarPelicula").on("click", function () {
                 acciones.alEditar(pelicula.id);
@@ -247,4 +254,40 @@ function embedSeguro(url) {
 function enlaceYoutube(url) {
     if (typeof url === "string" && url.indexOf("https://www.youtube.com/watch?v=") === 0) return url;
     return "";
+}
+
+function bloqueListas(listas, peliculaId) {
+    let cadena = '<div class="ficha-listas">';
+    cadena = cadena + '<h2 class="titulo-sinopsis">Tus listas</h2>';
+    if (!listas.length) {
+        cadena = cadena + '<p class="texto-vista">Crea una lista en Mi lista para guardar este título, por ejemplo «Para el finde» o «Terror».</p>';
+        cadena = cadena + "</div>";
+        return cadena;
+    }
+    let disponibles = listas.filter(function (lista) {
+        return (lista.titulos || []).every(function (titulo) { return titulo.id !== peliculaId; });
+    });
+    let dentro = listas.filter(function (lista) {
+        return (lista.titulos || []).some(function (titulo) { return titulo.id === peliculaId; });
+    });
+    if (disponibles.length) {
+        cadena = cadena + '<div class="ficha-listas-alta">';
+        cadena = cadena + '<select id="selectorListaFicha" class="campo-nombre-lista">';
+        disponibles.forEach(function (lista) {
+            cadena = cadena + '<option value="' + Html.escapar(lista.id) + '">' + Html.escapar(lista.nombre) + "</option>";
+        });
+        cadena = cadena + "</select>";
+        cadena = cadena + '<button type="button" id="btnAnadirALista" class="btn btn-outline-oliva btn-sm">Añadir a la lista</button>';
+        cadena = cadena + "</div>";
+    }
+    if (dentro.length) {
+        cadena = cadena + '<ul class="ficha-listas-dentro">';
+        dentro.forEach(function (lista) {
+            cadena = cadena + "<li>" + Html.escapar(lista.nombre);
+            cadena = cadena + ' <button type="button" class="btn-quitar-de-lista" data-id="' + Html.escapar(lista.id) + '">Quitar</button></li>';
+        });
+        cadena = cadena + "</ul>";
+    }
+    cadena = cadena + "</div>";
+    return cadena;
 }

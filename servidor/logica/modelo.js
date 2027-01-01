@@ -16,6 +16,12 @@ const { ObtenerPelicula } = require("./usecases/ObtenerPelicula.js");
 const { ListarPendientes } = require("./usecases/ListarPendientes.js");
 const { AnadirPendiente } = require("./usecases/AnadirPendiente.js");
 const { QuitarPendiente } = require("./usecases/QuitarPendiente.js");
+const { ListarListas } = require("./usecases/ListarListas.js");
+const { CrearLista } = require("./usecases/CrearLista.js");
+const { ObtenerLista } = require("./usecases/ObtenerLista.js");
+const { EliminarLista } = require("./usecases/EliminarLista.js");
+const { AnadirALista } = require("./usecases/AnadirALista.js");
+const { QuitarDeLista } = require("./usecases/QuitarDeLista.js");
 const { ValorarPelicula } = require("./usecases/ValorarPelicula.js");
 const { ResponderComentario } = require("./usecases/ResponderComentario.js");
 const { ReaccionarComentario } = require("./usecases/ReaccionarComentario.js");
@@ -68,6 +74,12 @@ function Sistema(opciones) {
     let listarPendientes = new ListarPendientes(cad);
     let anadirPendiente = new AnadirPendiente(cad);
     let quitarPendiente = new QuitarPendiente(cad);
+    let listarListas = new ListarListas(cad);
+    let crearLista = new CrearLista(cad);
+    let obtenerLista = new ObtenerLista(cad);
+    let eliminarLista = new EliminarLista(cad);
+    let anadirALista = new AnadirALista(cad);
+    let quitarDeLista = new QuitarDeLista(cad);
     let valorarPelicula = new ValorarPelicula(cad, log);
     let responderComentario = new ResponderComentario(cad, log);
     let reaccionarComentario = new ReaccionarComentario(cad, log);
@@ -161,6 +173,30 @@ function Sistema(opciones) {
 
     this.quitarPendiente = function (solicitante, peliculaId, callback) {
         quitarPendiente.ejecutar(solicitante, peliculaId, callback);
+    };
+
+    this.listarListas = function (solicitante, callback) {
+        listarListas.ejecutar(solicitante, callback);
+    };
+
+    this.crearLista = function (solicitante, nombre, callback) {
+        crearLista.ejecutar(solicitante, nombre, callback);
+    };
+
+    this.obtenerLista = function (solicitante, listaId, callback) {
+        obtenerLista.ejecutar(solicitante, listaId, callback);
+    };
+
+    this.eliminarLista = function (solicitante, listaId, callback) {
+        eliminarLista.ejecutar(solicitante, listaId, callback);
+    };
+
+    this.anadirALista = function (solicitante, datos, callback) {
+        anadirALista.ejecutar(solicitante, datos, callback);
+    };
+
+    this.quitarDeLista = function (solicitante, listaId, peliculaId, callback) {
+        quitarDeLista.ejecutar(solicitante, listaId, peliculaId, callback);
     };
 
     this.valorarPelicula = function (solicitante, datos, callback) {

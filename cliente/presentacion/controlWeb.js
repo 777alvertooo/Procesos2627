@@ -21,6 +21,7 @@ function ControlWeb(rest) {
     this.tokenRestablecer = undefined;
     this.pestanaCatalogo = "pelicula";
     this.codigoMatch = "";
+    this.listaAbierta = undefined;
 
     this.iniciar = function () {
         this.leerParametrosUrl();
@@ -374,15 +375,71 @@ function ControlWeb(rest) {
     };
 
     this.mostrarPendientes = function () {
+        this.listaAbierta = undefined;
         RutaVista.limpiarFicha();
         vistaAncha(true);
         this.pintarNav("lista");
         rest.obtenerPendientes(function (datos) {
-            listaPendientes.mostrar(datos.pendientes || [], function (id) {
-                cw.mostrarFicha(id, "lista");
-            }, function (id) {
-                cw.alternarPendiente(id, true, "lista");
+            rest.obtenerListas(function (listado) {
+                listaPendientes.mostrar(datos.pendientes || [], listado.listas || [], {
+                    alPuntuar: function (id) { cw.mostrarFicha(id, "lista"); },
+                    alQuitar: function (id) { cw.alternarPendiente(id, true, "lista"); },
+                    alAbrirLista: function (id) { cw.mostrarListaPropia(id); },
+                    alCrearLista: function (nombre) { cw.crearLista(nombre); },
+                    alBorrarLista: function (id, nombre) { cw.borrarLista(id, nombre); }
+                });
+            }, function (mensaje, codigo) {
+                cw.tratarError(mensaje, codigo);
             });
+        }, function (mensaje, codigo) {
+            cw.tratarError(mensaje, codigo);
+        });
+    };
+
+    this.mostrarListaPropia = function (id) {
+        this.listaAbierta = id;
+        RutaVista.limpiarFicha();
+        vistaAncha(true);
+        this.pintarNav("lista");
+        rest.obtenerLista(id, function (datos) {
+            listaPendientes.mostrarLista(datos.lista, {
+                alVolver: function () { cw.mostrarPendientes(); },
+                alPuntuar: function (peliculaId) { cw.mostrarFicha(peliculaId, "listaPropia"); },
+                alQuitar: function (peliculaId) { cw.quitarDeListaPropia(id, peliculaId, "listaPropia"); },
+                alBorrarLista: function (listaId, nombre) { cw.borrarLista(listaId, nombre); }
+            });
+        }, function (mensaje, codigo) {
+            cw.tratarError(mensaje, codigo);
+            cw.mostrarPendientes();
+        });
+    };
+
+    this.crearLista = function (nombre) {
+        if (!nombre || !String(nombre).trim()) return mensajes.aviso("Escribe un nombre para la lista");
+        rest.crearLista(nombre, function () {
+            mensajes.exito("Lista creada");
+            cw.mostrarPendientes();
+        }, function (mensaje, codigo) {
+            cw.tratarError(mensaje, codigo);
+        });
+    };
+
+    this.borrarLista = function (id, nombre) {
+        modal.preguntar("¿Seguro que quieres borrar la lista " + nombre + "?", function () {
+            rest.eliminarLista(id, function () {
+                mensajes.exito("Lista borrada");
+                cw.mostrarPendientes();
+            }, function (mensaje, codigo) {
+                cw.tratarError(mensaje, codigo);
+            });
+        });
+    };
+
+    this.quitarDeListaPropia = function (listaId, peliculaId, origen) {
+        rest.quitarDeLista(listaId, peliculaId, function () {
+            mensajes.exito("Quitada de la lista");
+            if (origen === "ficha") cw.mostrarFicha(peliculaId, cw.origenFicha);
+            else cw.mostrarListaPropia(listaId);
         }, function (mensaje, codigo) {
             cw.tratarError(mensaje, codigo);
         });
@@ -394,68 +451,91 @@ function ControlWeb(rest) {
         vistaAncha(true);
         this.pintarNav(vistaFicha(this));
         rest.obtenerPelicula(id, function (datos) {
-            if (datos.pelicula) {
-                cw.pestanaCatalogo = datos.pelicula.medio === "serie" ? "serie" : "pelicula";
-            }
-            if (cw.origenFicha === "catalogo") {
-                cw.pintarNav(cw.pestanaCatalogo === "serie" ? "series" : "peliculas");
-            }
-            ficha.mostrar(datos, {
-                esAdmin: cw.esAdmin(),
-                enfocarOpinion: cw.origenFicha === "lista",
-                alEditar: function () {
-                    cw.mostrarFormularioPelicula(id);
-                },
-                alBorrar: function (peliculaId, titulo) {
-                    cw.eliminarPelicula(peliculaId, titulo);
-                },
-                alVolver: function () {
-                    mensajes.limpiar();
-                    if (cw.origenFicha === "lista") cw.mostrarPendientes();
-                    else if (cw.origenFicha === "match") cw.mostrarMatch();
-                    else if (cw.origenFicha === "inicio") cw.mostrarInicio();
-                    else cw.mostrarCatalogo(undefined, cw.pestanaCatalogo);
-                },
-                alAlternarLista: function (peliculaId, enLista) {
-                    cw.alternarPendiente(peliculaId, enLista, "ficha");
-                },
-                alValorar: function (puntuacion, texto) {
-                    if (puntuacion < 1 || puntuacion > 5) return mensajes.aviso("Elige una puntuación del 1 al 5");
-                    if (!texto || !String(texto).trim()) return mensajes.aviso("Escribe un comentario");
-                    ficha.habilitarValoracion(false);
-                    rest.valorarPelicula(id, puntuacion, texto, function (respuesta) {
-                        let textoExito = respuesta && respuesta.actualizada
-                            ? "Puntuación actualizada."
-                            : "Puntuación publicada.";
-                        if (respuesta && respuesta.quitadaDePendientes) textoExito = textoExito + " La hemos quitado de tu lista.";
-                        mensajes.exito(textoExito);
-                        cw.mostrarFicha(id, cw.origenFicha);
-                    }, function (mensaje, codigo) {
-                        ficha.habilitarValoracion(true);
-                        cw.tratarError(mensaje, codigo);
-                    });
-                },
-                alReaccionar: function (comentarioId, tipo) {
-                    rest.reaccionarComentario(comentarioId, tipo, function () {
-                        cw.mostrarFicha(id, cw.origenFicha);
-                    }, function (mensaje, codigo) {
-                        cw.tratarError(mensaje, codigo);
-                    });
-                },
-                alResponder: function (valoracionId, texto) {
-                    if (!texto || !String(texto).trim()) return mensajes.aviso("Escribe una respuesta");
-                    rest.responderComentario(valoracionId, texto, function () {
-                        mensajes.exito("Respuesta publicada");
-                        cw.mostrarFicha(id, cw.origenFicha);
-                    }, function (mensaje, codigo) {
-                        cw.tratarError(mensaje, codigo);
-                    });
-                }
+            rest.obtenerListas(function (listado) {
+                datos.listas = listado.listas || [];
+                cw.pintarFicha(id, datos);
+            }, function () {
+                datos.listas = [];
+                cw.pintarFicha(id, datos);
             });
         }, function (mensaje, codigo) {
             RutaVista.limpiarFicha();
             cw.tratarError(mensaje, codigo);
             if (codigo !== 401) cw.mostrarCatalogo(undefined, catalogo.pestana());
+        });
+    };
+
+    this.pintarFicha = function (id, datos) {
+        if (datos.pelicula) {
+            cw.pestanaCatalogo = datos.pelicula.medio === "serie" ? "serie" : "pelicula";
+        }
+        if (cw.origenFicha === "catalogo") {
+            cw.pintarNav(cw.pestanaCatalogo === "serie" ? "series" : "peliculas");
+        }
+        ficha.mostrar(datos, {
+            esAdmin: cw.esAdmin(),
+            enfocarOpinion: cw.origenFicha === "lista" || cw.origenFicha === "listaPropia",
+            alEditar: function () {
+                cw.mostrarFormularioPelicula(id);
+            },
+            alBorrar: function (peliculaId, titulo) {
+                cw.eliminarPelicula(peliculaId, titulo);
+            },
+            alVolver: function () {
+                mensajes.limpiar();
+                if (cw.origenFicha === "listaPropia" && cw.listaAbierta) cw.mostrarListaPropia(cw.listaAbierta);
+                else if (cw.origenFicha === "lista") cw.mostrarPendientes();
+                else if (cw.origenFicha === "match") cw.mostrarMatch();
+                else if (cw.origenFicha === "inicio") cw.mostrarInicio();
+                else cw.mostrarCatalogo(undefined, cw.pestanaCatalogo);
+            },
+            alAlternarLista: function (peliculaId, enLista) {
+                cw.alternarPendiente(peliculaId, enLista, "ficha");
+            },
+            alAnadirALista: function (listaId, peliculaId) {
+                if (!listaId) return mensajes.aviso("Elige una lista");
+                rest.anadirALista(listaId, peliculaId, function () {
+                    mensajes.exito("Añadida a la lista");
+                    cw.mostrarFicha(peliculaId, cw.origenFicha);
+                }, function (mensaje, codigo) {
+                    cw.tratarError(mensaje, codigo);
+                });
+            },
+            alQuitarDeLista: function (listaId, peliculaId) {
+                cw.quitarDeListaPropia(listaId, peliculaId, "ficha");
+            },
+            alValorar: function (puntuacion, texto) {
+                if (puntuacion < 1 || puntuacion > 5) return mensajes.aviso("Elige una puntuación del 1 al 5");
+                if (!texto || !String(texto).trim()) return mensajes.aviso("Escribe un comentario");
+                ficha.habilitarValoracion(false);
+                rest.valorarPelicula(id, puntuacion, texto, function (respuesta) {
+                    let textoExito = respuesta && respuesta.actualizada
+                        ? "Puntuación actualizada."
+                        : "Puntuación publicada.";
+                    if (respuesta && respuesta.quitadaDePendientes) textoExito = textoExito + " La hemos quitado de tu lista.";
+                    mensajes.exito(textoExito);
+                    cw.mostrarFicha(id, cw.origenFicha);
+                }, function (mensaje, codigo) {
+                    ficha.habilitarValoracion(true);
+                    cw.tratarError(mensaje, codigo);
+                });
+            },
+            alReaccionar: function (comentarioId, tipo) {
+                rest.reaccionarComentario(comentarioId, tipo, function () {
+                    cw.mostrarFicha(id, cw.origenFicha);
+                }, function (mensaje, codigo) {
+                    cw.tratarError(mensaje, codigo);
+                });
+            },
+            alResponder: function (valoracionId, texto) {
+                if (!texto || !String(texto).trim()) return mensajes.aviso("Escribe una respuesta");
+                rest.responderComentario(valoracionId, texto, function () {
+                    mensajes.exito("Respuesta publicada");
+                    cw.mostrarFicha(id, cw.origenFicha);
+                }, function (mensaje, codigo) {
+                    cw.tratarError(mensaje, codigo);
+                });
+            }
         });
     };
 
@@ -674,7 +754,7 @@ function ControlWeb(rest) {
 }
 
 function vistaFicha(cw) {
-    if (cw.origenFicha === "lista") return "lista";
+    if (cw.origenFicha === "lista" || cw.origenFicha === "listaPropia") return "lista";
     if (cw.origenFicha === "match") return "match";
     if (cw.origenFicha === "inicio") return "inicio";
     return cw.pestanaCatalogo === "serie" ? "series" : "peliculas";
