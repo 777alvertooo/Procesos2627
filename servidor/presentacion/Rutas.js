@@ -19,6 +19,7 @@ const { ActualizarUsuarioHandler } = require("./handlers/ActualizarUsuarioHandle
 const { BloqueoPruebaHandler } = require("./handlers/BloqueoPruebaHandler.js");
 const { ListarPeliculasHandler } = require("./handlers/ListarPeliculasHandler.js");
 const { TopSemanalHandler } = require("./handlers/TopSemanalHandler.js");
+const { RecomendarTitulosHandler } = require("./handlers/RecomendarTitulosHandler.js");
 const { ObtenerPeliculaHandler } = require("./handlers/ObtenerPeliculaHandler.js");
 const { ListarPendientesHandler } = require("./handlers/ListarPendientesHandler.js");
 const { AnadirPendienteHandler } = require("./handlers/AnadirPendienteHandler.js");
@@ -61,6 +62,7 @@ function Rutas(sistema, log, clienteGoogle) {
 
     this.router.get("/obtenerPeliculas", haIniciado, new ListarPeliculasHandler(sistema).manejar);
     this.router.get("/obtenerTopSemanal", haIniciado, new TopSemanalHandler(sistema).manejar);
+    this.router.get("/obtenerRecomendaciones", haIniciado, new RecomendarTitulosHandler(sistema).manejar);
     this.router.get("/obtenerPelicula/:id", haIniciado, new ObtenerPeliculaHandler(sistema).manejar);
     this.router.get("/obtenerPendientes", haIniciado, new ListarPendientesHandler(sistema).manejar);
     this.router.post("/anadirPendiente", haIniciado, new AnadirPendienteHandler(sistema).manejar);

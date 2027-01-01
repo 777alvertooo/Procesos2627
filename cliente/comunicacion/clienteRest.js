@@ -107,6 +107,10 @@ function ClienteRest() {
         this.peticion("GET", "/obtenerTopSemanal", undefined, exito, fallo);
     };
 
+    this.obtenerRecomendaciones = function (exito, fallo) {
+        this.peticion("GET", "/obtenerRecomendaciones", undefined, exito, fallo);
+    };
+
     this.obtenerPelicula = function (id, exito, fallo) {
         this.peticion("GET", "/obtenerPelicula/" + encodeURIComponent(id), undefined, exito, fallo);
     };
