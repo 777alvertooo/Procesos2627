@@ -3,6 +3,7 @@ function FormularioOlvido(selector) {
         let cadena = '<div id="mOlvido" class="pantalla-auth">';
         cadena = cadena + '<div class="auth-cabecera">';
         cadena = cadena + botonVolver("btnVolverLogin");
+        cadena = cadena + Html.marcaAuth();
         cadena = cadena + '<h1 class="titulo-auth titulo-frase">Recuperación de contraseña</h1>';
         cadena = cadena + '<p class="texto-auth">Introduce tu email y te enviaremos un enlace para crear una nueva contraseña.</p>';
         cadena = cadena + "</div>";

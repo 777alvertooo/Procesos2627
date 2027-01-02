@@ -3,6 +3,7 @@ function FormularioRestablecer(selector) {
         let cadena = '<div id="mRestablecer" class="pantalla-auth">';
         cadena = cadena + '<div class="auth-cabecera">';
         cadena = cadena + botonVolver("btnCancelarRestablecer");
+        cadena = cadena + Html.marcaAuth();
         cadena = cadena + '<h1 class="titulo-auth titulo-frase">Nueva contraseña</h1>';
         cadena = cadena + '<p class="texto-auth">Elige una contraseña nueva (mínimo 8 caracteres).</p>';
         cadena = cadena + "</div>";

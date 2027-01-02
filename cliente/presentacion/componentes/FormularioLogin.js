@@ -7,6 +7,7 @@ function FormularioLogin(selector) {
         cadena = cadena + fondoCine.cadena();
         cadena = cadena + '<div class="tarjeta-login">';
         cadena = cadena + '<div class="auth-cabecera">';
+        cadena = cadena + Html.marcaAuth();
         cadena = cadena + avatarCuenta();
         cadena = cadena + '<h1 class="titulo-auth">Iniciar sesión</h1>';
         cadena = cadena + "</div>";

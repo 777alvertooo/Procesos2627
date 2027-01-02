@@ -13,6 +13,7 @@ function Navegacion(selector) {
         cadena = cadena + '<button type="button" id="btnNavMatch" class="btn-nav">Match</button>';
         cadena = cadena + '<button type="button" id="btnNavLista" class="btn-nav">Mi lista</button>';
         cadena = cadena + "</div>";
+        cadena = cadena + '<button type="button" id="btnNavMarca" class="nav-marca">Quelve</button>';
         cadena = cadena + '<button type="button" id="btnNavCuenta" class="btn-usuario">' + Html.escapar(usuario.nick) + "</button>";
         $(selector).html(cadena);
         $("#btnNavInicio").toggleClass("activo", acciones.vista === "inicio");
@@ -21,6 +22,7 @@ function Navegacion(selector) {
         $("#btnNavMatch").toggleClass("activo", acciones.vista === "match");
         $("#btnNavLista").toggleClass("activo", acciones.vista === "lista");
         $("#btnNavCuenta").toggleClass("activo", acciones.vista === "cuenta");
+        $("#btnNavMarca").on("click", acciones.alInicio);
         $("#btnNavInicio").on("click", acciones.alInicio);
         $("#btnNavPeliculas").on("click", acciones.alPeliculas);
         $("#btnNavSeries").on("click", acciones.alSeries);

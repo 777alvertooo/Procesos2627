@@ -61,7 +61,8 @@ body.sin-sesion #au {
 }
 
 .nav-sesion {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
     width: 100%;
     gap: 12px;
@@ -71,7 +72,27 @@ body.sin-sesion #au {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-self: start;
     gap: 4px 18px;
+}
+
+.nav-marca {
+    justify-self: center;
+    background: transparent;
+    border: none;
+    color: #fff;
+    padding: 8px 4px;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.nav-marca:hover,
+.nav-marca:focus {
+    color: var(--oliva);
+    outline: none;
 }
 
 .btn-nav {
@@ -90,7 +111,7 @@ body.sin-sesion #au {
 }
 
 .btn-usuario {
-    margin-left: auto;
+    justify-self: end;
     background: #2a2a2a;
     border: 1px solid #3a3a3a;
     color: #fff;
@@ -190,6 +211,15 @@ body.sin-sesion #au {
 .auth-cabecera {
     display: flex;
     flex-direction: column;
+}
+
+.marca-auth {
+    margin: 0 0 18px;
+    color: var(--oliva);
+    font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
 }
 
 .avatar-cuenta {
@@ -1598,6 +1628,17 @@ body.sin-sesion #au {
     }
 }
 
+@media (max-width: 900px) {
+    .nav-sesion {
+        grid-template-columns: 1fr auto;
+    }
+
+    .nav-marca {
+        grid-column: 1 / -1;
+        order: -1;
+    }
+}
+
 @media (max-width: 700px) {
     .match-tablero {
         grid-template-columns: 1fr;
@@ -1787,6 +1828,12 @@ html { scrollbar-color: #4a4630 #0d0d0d; scrollbar-width: thin; }
     to   { opacity: 1; transform: translateY(0); }
 }
 
+.tarjeta-login .marca-auth {
+    margin: 0 0 14px;
+    font-size: 1.35rem;
+    letter-spacing: 0.2em;
+}
+
 .tarjeta-login .avatar-cuenta {
     width: 72px;
     height: 72px;
@@ -1889,6 +1936,7 @@ html { scrollbar-color: #4a4630 #0d0d0d; scrollbar-width: thin; }
 
 /* Registro: más campos, algo más compacto */
 .tarjeta-registro { padding-top: 24px; padding-bottom: 20px; }
+.tarjeta-registro .marca-auth { margin-bottom: 10px; font-size: 1.25rem; }
 .tarjeta-registro .avatar-cuenta { width: 60px; height: 60px; margin-bottom: 8px; }
 .tarjeta-registro .titulo-auth { font-size: 1.45rem; }
 .tarjeta-registro form { margin-top: 14px; }
