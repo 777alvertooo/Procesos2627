@@ -7,6 +7,7 @@ function FormularioRegistro(selector) {
         cadena = cadena + fondoCine.cadena();
         cadena = cadena + '<div class="tarjeta-login tarjeta-registro">';
         cadena = cadena + '<div class="auth-cabecera">';
+        cadena = cadena + Html.marcaAuth();
         cadena = cadena + avatarCuenta();
         cadena = cadena + '<h1 class="titulo-auth">Registro</h1>';
         cadena = cadena + "</div>";
